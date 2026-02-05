@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<title>CBT Kepribadian – Persona Research & Consulting</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+:root{--primary:#0f172a;--accent:#c084fc;--soft:#f5f3ff;--border:#e9d5ff}
+body{font-family:Arial,Helvetica,sans-serif;background:#f8fafc;margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center}
+.container{max-width:960px;width:100%;margin:20px;background:#fff;border-radius:14px;box-shadow:0 15px 40px rgba(0,0,0,.08);padding:30px}
+.hidden{display:none}
+.brand{text-align:center;margin-bottom:20px}
+input,button{padding:12px;border-radius:8px;border:1px solid var(--border);font-size:15px}
+button{background:var(--accent);color:#fff;border:none;cursor:pointer}
+.timer{font-weight:bold;color:#b91c1c;text-align:right}
+.question{font-size:16px;line-height:1.7;margin-bottom:20px}
+.options{display:grid;gap:10px}
+.option{border:1px solid var(--border);padding:14px;border-radius:10px;cursor:pointer}
+.option.active{background:var(--soft);border-color:var(--accent)}
+.nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:20px}
+.nav button{background:#e5e7eb;color:#111;padding:7px 9px;font-size:13px}
+.nav button.active{background:var(--accent);color:#fff}
+.nav button.answered{background:#ede9fe;color:#4c1d95;font-weight:600}
+.footer{display:flex;justify-content:space-between;margin-top:20px}
+</style>
+</head>
+<body>
+
+<div class="container" id="login">
+  <div class="brand"><h2>Persona Research & Consulting</h2><p>CBT Tes Kepribadian</p></div>
+  <input id="nama" placeholder="Nama Peserta"><br><br>
+  <input id="pass" type="password" placeholder="Password"><br><br>
+  <button onclick="login()">Masuk Tes</button>
+</div>
+
+<div class="container hidden" id="cbt">
+  <div class="brand"><h2>Persona Research & Consulting</h2><div>Expired: 5 Juli 2026</div></div>
+  <div class="timer" id="timer"></div>
+  <div id="soal"></div>
+  <div class="options" id="opsi"></div>
+  <div class="footer">
+    <button onclick="prev()">Sebelumnya</button>
+    <button onclick="next()">Selanjutnya</button>
+    <button onclick="selesai()">Selesai</button>
+  </div>
+  <div class="nav" id="nav"></div>
+</div>
+
+<div class="container hidden" id="hasil">
+  <h2>Hasil Tes</h2>
+  <div id="rekap"></div>
+  <div id="ringkasan"></div>
+  <div id="validitas"></div>
+  <canvas id="radar" width="360" height="320" style="margin-top:20px"></canvas>
+  <div id="assessor" class="hidden"></div>
+  <div style="margin-top:15px">
+    <button onclick="exportCSV()">Export Excel</button>
+    <button onclick="exportPDF()">Export PDF</button>
+    <button onclick="toggleAssessor()">Mode Assessor</button>
+  </div>
+</div>
+
+<script>
+// === FILE LOCK (ANTI-EDIT BASIC) ===
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['u','s','p'].includes(e.key.toLowerCase()))e.preventDefault();});
+const password='promo123';
+const assessorPassword='promo123';
+const opsi=['Sangat Setuju','Setuju','Tidak Setuju','Sangat Tidak Setuju'];
+const aspekSoal=[...Array(25).fill('P'),...Array(25).fill('C'),...Array(25).fill('K'),...Array(25).fill('A')];
+
+// Pair-item inconsistency (indeks pasangan berlawanan)
+const pairItems=[[0,18],[2,21],[5,16],[8,24],[26,43],[28,49],[31,40],[34,47],[50,67],[53,74],[56,63],[59,71],[75,92],[78,99],[81,90],[84,97]];
+
+// BANK SOAL (100) – sudah tervalidasi
+const soal=[
+// PROSOSIAL (25)
+'Dalam situasi kerja di mana keberhasilan tugas sangat bergantung pada kontribusi banyak pihak dengan kepentingan berbeda, saya mempertimbangkan keputusan yang paling menjaga keadilan bersama meskipun berpotensi mengurangi keuntungan pribadi.',
+'Ketika saya mengetahui adanya kelonggaran prosedur yang lazim dilakukan rekan kerja demi efisiensi, saya menilai kembali apakah praktik tersebut dapat dibenarkan secara etis dan profesional.',
+'Dalam kondisi kerja yang menuntut loyalitas tim namun berpotensi merugikan pihak lain, saya mempertimbangkan konsekuensi sosial sebelum menentukan sikap.',
+'Saat dihadapkan pada pilihan membantu rekan kerja atau menyelesaikan tugas utama sendiri, saya menilai urgensi dan dampak jangka panjang dari kedua pilihan tersebut.',
+'Dalam tim dengan latar belakang nilai yang beragam, saya menyesuaikan cara berinteraksi agar kerja sama tetap terjaga tanpa mengorbankan prinsip kerja.',
+'Apabila keputusan saya dapat memengaruhi kepercayaan publik terhadap institusi, saya mempertimbangkan dampaknya secara lebih luas sebelum bertindak.',
+'Dalam situasi konflik kepentingan yang tidak dinyatakan secara terbuka, saya berusaha bersikap netral meskipun terdapat tekanan dari lingkungan sekitar.',
+'Ketika diminta memberikan penilaian terhadap kinerja rekan dekat, saya berupaya menjaga objektivitas sesuai standar yang berlaku.',
+'Dalam kondisi kerja yang menuntut empati tinggi, saya tetap menjaga batas profesional agar keputusan tidak bias secara emosional.',
+'Saat kepentingan kelompok mayoritas berpotensi menekan hak pihak lain, saya mempertimbangkan keseimbangan antara efektivitas dan keadilan.',
+'Jika kesalahan individu berdampak pada kinerja tim, saya lebih fokus pada perbaikan sistem daripada menyalahkan pihak tertentu.',
+'Dalam situasi pelayanan yang memicu emosi pihak lain, saya menjaga sikap agar tetap konsisten dengan aturan kerja.',
+'Ketika terdapat perbedaan perlakuan dalam pembagian tugas, saya menilai situasi tersebut berdasarkan kapasitas dan tanggung jawab masing-masing.',
+'Dalam kondisi kerja yang menuntut pengorbanan waktu tambahan, saya menilai urgensi dan manfaatnya bagi tujuan bersama.',
+'Saat harus menyampaikan keputusan yang tidak populer, saya mempertimbangkan cara penyampaian agar tetap menjaga hubungan kerja.',
+'Dalam dinamika kerja tim yang rawan konflik, saya memilih pendekatan yang meminimalkan potensi eskalasi.',
+'Apabila terdapat tekanan untuk mengutamakan kepentingan tertentu, saya mengevaluasi keputusan berdasarkan aturan tertulis.',
+'Dalam kerja lintas fungsi, saya menyesuaikan sikap agar koordinasi tetap berjalan efektif.',
+'Ketika terjadi perbedaan pandangan tajam, saya berusaha memahami alasan di balik pendapat pihak lain.',
+'Dalam situasi kerja yang menuntut solidaritas tinggi, saya tetap menjaga objektivitas penilaian.',
+'Jika kepentingan pribadi selaras dengan kepentingan tim, saya tetap mengevaluasi keputusan agar tidak bias.',
+'Dalam kondisi kerja yang melibatkan kepentingan publik, saya mempertimbangkan dampak sosial dari setiap keputusan.',
+'Saat menghadapi tekanan kelompok, saya menilai keputusan berdasarkan tanggung jawab profesional.',
+'Dalam situasi kerja yang menuntut kepekaan sosial, saya menyesuaikan respons secara proporsional.',
+'Ketika harus memilih antara kecepatan dan kehati-hatian, saya mempertimbangkan risiko jangka panjang.',
+
+// KEPERCAYAAN DIRI (25)
+'Dalam situasi kerja yang menuntut keputusan mandiri dengan risiko tertentu, saya menilai kemampuan diri sebelum bertindak.',
+'Ketika harus mengambil peran penting tanpa persiapan optimal, saya mengevaluasi kesiapan diri secara realistis.',
+'Dalam kondisi kerja yang menuntut inisiatif tinggi, saya berani bertindak meskipun terdapat kemungkinan evaluasi negatif.',
+'Apabila keputusan saya dipertanyakan oleh pihak lain, saya menilai kembali dasar pertimbangan yang digunakan.',
+'Saat menghadapi tugas baru di luar pengalaman sebelumnya, saya menilai kemampuan diri untuk mempelajarinya secara bertahap.',
+'Dalam situasi kerja yang menuntut ketegasan, saya mempertimbangkan konsekuensi tanpa menghindari tanggung jawab.',
+'Ketika hasil kerja menjadi sorotan, saya menjaga kepercayaan diri dalam menerima penilaian.',
+'Dalam kondisi kerja berisiko, saya menilai kapasitas diri untuk menanggung konsekuensi keputusan.',
+'Apabila terdapat tekanan untuk mengikuti pendapat mayoritas, saya mengevaluasi keyakinan pribadi secara objektif.',
+'Dalam situasi yang menuntut keputusan cepat, saya menilai kesiapan mental sebelum bertindak.',
+'Ketika menghadapi kritik tajam, saya berusaha tetap percaya diri tanpa bersikap defensif.',
+'Dalam kondisi kerja yang menuntut kepemimpinan sementara, saya menilai kesiapan diri sebelum mengambil alih peran.',
+'Apabila hasil keputusan tidak sesuai harapan, saya mengevaluasi strategi tanpa meragukan kemampuan diri.',
+'Dalam situasi kerja yang menuntut keberanian menyampaikan pendapat, saya melakukannya secara terukur.',
+'Ketika harus mengambil keputusan tidak populer, saya tetap yakin pada pertimbangan yang dibuat.',
+'Dalam kondisi kerja yang menuntut konsistensi sikap, saya menjaga keyakinan diri secara stabil.',
+'Apabila peran saya berubah mendadak, saya menilai kemampuan diri untuk menyesuaikan.',
+'Dalam situasi kerja yang menuntut ketahanan mental, saya menjaga keyakinan pada kemampuan diri.',
+'Ketika menghadapi evaluasi ketat, saya mempertahankan kepercayaan diri yang realistis.',
+'Dalam kondisi kerja yang menuntut kejelasan sikap, saya bertindak tanpa ragu berlebihan.',
+'Apabila terdapat perbedaan penilaian terhadap kinerja saya, saya menilai masukan tersebut secara objektif.',
+'Dalam situasi kerja yang menuntut pengambilan keputusan berisiko, saya siap menanggung akibatnya.',
+'Ketika diminta memimpin diskusi penting, saya menilai kesiapan diri sebelum bertindak.',
+'Dalam kondisi kerja yang menuntut tanggung jawab besar, saya percaya pada kemampuan diri secara proporsional.',
+'Saat harus mempertahankan keputusan di hadapan pihak lain, saya berpegang pada pertimbangan rasional.',
+
+// PENGENDALIAN DIRI (25)
+'Dalam situasi kerja dengan tekanan emosional tinggi, saya mengendalikan respons agar tetap sesuai norma.',
+'Ketika menghadapi perlakuan yang tidak menyenangkan, saya menahan diri sebelum bereaksi.',
+'Dalam kondisi kerja yang memicu stres berkepanjangan, saya mengatur emosi agar keputusan tetap rasional.',
+'Apabila terjadi kesalahan yang berdampak signifikan, saya mengendalikan emosi sebelum bertindak.',
+'Dalam situasi yang menuntut kesabaran tinggi, saya menjaga sikap agar tetap terkendali.',
+'Ketika tekanan waktu meningkat tajam, saya mengendalikan diri agar tetap fokus.',
+'Dalam kondisi yang memicu frustrasi, saya menghindari reaksi impulsif.',
+'Apabila kritik disampaikan dengan cara kurang tepat, saya tetap menjaga respons profesional.',
+'Dalam situasi konflik terbuka, saya mengendalikan emosi agar tetap objektif.',
+'Ketika menghadapi kegagalan berulang, saya mengelola emosi agar tidak mengganggu kinerja.',
+'Dalam kondisi kerja yang memicu ketegangan, saya menjaga sikap agar tidak memperburuk situasi.',
+'Apabila perbedaan pendapat mulai memanas, saya mengendalikan diri sebelum merespons.',
+'Dalam situasi yang menuntut stabilitas emosi, saya menjaga konsistensi sikap.',
+'Ketika menghadapi tekanan dari berbagai arah, saya mengendalikan respons agar tidak tergesa-gesa.',
+'Dalam kondisi kerja yang menuntut ketenangan, saya menghindari keputusan emosional.',
+'Saat menghadapi kejenuhan kerja, saya mengelola emosi agar tetap produktif.',
+'Apabila terjadi kesalahan kecil berulang, saya tetap menjaga pengendalian diri.',
+'Dalam situasi kerja yang menuntut fokus tinggi, saya mengendalikan gangguan emosional.',
+'Ketika menghadapi konflik internal, saya menjaga emosi agar tidak memengaruhi keputusan.',
+'Dalam kondisi kerja yang menuntut ketahanan emosi jangka panjang, saya menjaga kestabilan sikap.',
+'Saat berada di bawah pengawasan ketat, saya mengendalikan respons emosional.',
+'Apabila tuntutan kerja meningkat drastis, saya mengendalikan diri agar tidak bereaksi berlebihan.',
+'Dalam situasi kerja yang memicu tekanan mental, saya menjaga keseimbangan emosi.',
+'Ketika hasil kerja dipertanyakan berulang, saya tetap mengendalikan respons.',
+'Dalam kondisi kerja yang menuntut konsistensi emosi, saya menjaga pengendalian diri secara berkelanjutan.',
+
+// PENYESUAIAN DIRI (25)
+'Dalam kondisi kerja dengan perubahan prosedur mendadak, saya menyesuaikan diri tanpa mengabaikan ketelitian.',
+'Ketika lingkungan kerja mengalami dinamika cepat, saya menyesuaikan sikap agar tetap efektif.',
+'Dalam situasi yang menuntut adaptasi cepat terhadap tuntutan baru, saya menyesuaikan pola kerja secara bertahap.',
+'Apabila peran kerja berubah di tengah proses, saya menyesuaikan diri dengan tanggung jawab baru.',
+'Dalam kondisi kerja yang menuntut fleksibilitas tinggi, saya menyesuaikan pendekatan tanpa kehilangan fokus.',
+'Ketika sistem kerja diperbarui secara signifikan, saya menyesuaikan diri dengan ketentuan terbaru.',
+'Dalam situasi yang menuntut adaptasi berkelanjutan, saya menyesuaikan ekspektasi kerja.',
+'Apabila prioritas kerja berubah secara mendadak, saya menyesuaikan langkah secara proporsional.',
+'Dalam kondisi kerja yang menuntut perubahan cara kerja, saya menyesuaikan strategi pelaksanaan.',
+'Ketika struktur organisasi berubah, saya menyesuaikan diri agar tetap efektif.',
+'Dalam situasi yang menuntut adaptasi terhadap lingkungan baru, saya menyesuaikan perilaku kerja.',
+'Apabila kebijakan kerja berubah secara signifikan, saya menyesuaikan diri tanpa menurunkan kinerja.',
+'Dalam kondisi yang menuntut fleksibilitas peran, saya menyesuaikan diri secara realistis.',
+'Ketika tuntutan kerja meningkat, saya menyesuaikan pola kerja agar tetap optimal.',
+'Dalam situasi yang menuntut adaptasi psikologis, saya menyesuaikan sikap secara bertahap.',
+'Dalam kondisi kerja yang menuntut perubahan berkelanjutan, saya menyesuaikan diri dengan tuntutan tersebut.',
+'Apabila terjadi pergeseran tanggung jawab, saya menyesuaikan sikap kerja.',
+'Dalam situasi yang menuntut adaptasi terhadap tekanan baru, saya menyesuaikan respons kerja.',
+'Ketika lingkungan kerja berubah drastis, saya menyesuaikan diri tanpa kehilangan fokus.',
+'Dalam kondisi kerja yang menuntut penyesuaian jangka panjang, saya menyesuaikan pola kerja secara konsisten.',
+'Dalam situasi yang menuntut adaptasi terhadap teknologi baru, saya menyesuaikan diri secara bertahap.',
+'Ketika sistem kerja mengalami penyesuaian berulang, saya menyesuaikan cara bekerja agar tetap efektif.',
+'Dalam kondisi kerja yang menuntut adaptasi lintas peran, saya menyesuaikan sikap kerja.',
+'Apabila ritme kerja berubah signifikan, saya menyesuaikan diri secara proporsional.',
+'Dalam situasi kerja yang menuntut penyesuaian terhadap tuntutan baru, saya menyesuaikan diri secara realistis.'
+];
+
+let TOTAL=0,order=[],soalAcak=[],jawaban=[],current=0,waktu=35*60,assessorMode=false;
+
+function login(){
+  if(document.getElementById('pass').value.trim()!==password){alert('Password salah');return;}
+  TOTAL=soal.length;
+  order=[...Array(TOTAL).keys()].sort(()=>Math.random()-0.5);
+  soalAcak=order.map(i=>soal[i]);
+  jawaban=Array(TOTAL).fill(null);
+  document.getElementById('login').classList.add('hidden');
+  document.getElementById('cbt').classList.remove('hidden');
+  startTimer();render();renderNav();
+}
+
+function render(){
+  document.getElementById('soal').innerHTML='<div class="question"><b>Soal '+(current+1)+'/'+TOTAL+'</b><br>'+soalAcak[current]+'</div>';
+  const o=document.getElementById('opsi');o.innerHTML='';
+  opsi.forEach((x,i)=>{const d=document.createElement('div');d.className='option'+(jawaban[current]===i?' active':'');d.innerText=x;d.onclick=()=>{jawaban[current]=i;if(current<TOTAL-1)current++;render();renderNav();};o.appendChild(d);});
+}
+
+function renderNav(){
+  const n=document.getElementById('nav');n.innerHTML='';
+  for(let i=0;i<TOTAL;i++){const b=document.createElement('button');b.innerText=i+1;if(i===current)b.classList.add('active');if(jawaban[i]!==null)b.classList.add('answered');b.onclick=()=>{current=i;render();renderNav();};n.appendChild(b);} }
+
+function next(){if(current<TOTAL-1){current++;render();renderNav();}}
+function prev(){if(current>0){current--;render();renderNav();}}
+
+function startTimer(){const t=setInterval(()=>{waktu--;const m=Math.floor(waktu/60),s=waktu%60;document.getElementById('timer').innerText='Sisa Waktu: '+m+':'+String(s).padStart(2,'0');if(waktu<=0){clearInterval(t);selesai();}},1000);}
+
+function selesai(){
+  document.getElementById('cbt').classList.add('hidden');
+  document.getElementById('hasil').classList.remove('hidden');
+  let totalSkor=0,skorAspek={P:0,C:0,K:0,A:0},maxAspek={P:0,C:0,K:0,A:0};
+  jawaban.forEach((j,i)=>{if(j!==null){const v=4-j;totalSkor+=v;const a=aspekSoal[i];skorAspek[a]+=v;maxAspek[a]+=4;}});
+  const skorAkhir=totalSkor/4,nilaiAkhir=skorAkhir*0.3;
+  document.getElementById('rekap').innerHTML='<b>Nama:</b> '+document.getElementById('nama').value+'<br><b>Skor Akhir:</b> <span style="color:red;font-size:26px">'+skorAkhir.toFixed(1)+'</span><br><b>Nilai:</b> '+nilaiAkhir.toFixed(2);
+  const p=Math.round(skorAspek.P/maxAspek.P*100),c=Math.round(skorAspek.C/maxAspek.C*100),k=Math.round(skorAspek.K/maxAspek.K*100),a=Math.round(skorAspek.A/maxAspek.A*100);
+  document.getElementById('ringkasan').innerHTML='<h3>Persentase Aspek</h3>Prososial '+p+'%<br>Kepercayaan Diri '+c+'%<br>Pengendalian Diri '+k+'%<br>Penyesuaian Diri '+a+'%';
+  let bentrok=0;pairItems.forEach(pr=>{const x=jawaban[pr[0]],y=jawaban[pr[1]];if(x!==null&&y!==null&&Math.abs(x-y)>=2)bentrok++;});
+  const pairIndex=Math.round((bentrok/pairItems.length)*100);
+  const ekstrem=jawaban.filter(j=>j===0||j===3).length;const inkonsistensi=Math.round(ekstrem/TOTAL*100);
+  document.getElementById('validitas').innerHTML='<h3>Validitas Jawaban</h3>Indeks Inkonsistensi Umum: '+inkonsistensi+'%<br>Pair-Item Inconsistency: '+pairIndex+'%';
+  document.getElementById('assessor').innerHTML='<h3>Detail Jawaban</h3>'+jawaban.map((j,i)=>'Soal '+(i+1)+': '+opsi[j]).join('<br>');
+  drawRadar([p,c,k,a]);
+}
+
+function drawRadar(vals){const ctx=document.getElementById('radar').getContext('2d');ctx.clearRect(0,0,360,320);const cx=180,cy=160,r=100;const labels=['Prososial','Percaya Diri','Kendali Diri','Penyesuaian'];ctx.strokeStyle='#ddd';for(let i=1;i<=4;i++){ctx.beginPath();ctx.arc(cx,cy,(r/4)*i,0,Math.PI*2);ctx.stroke();}labels.forEach((l,i)=>{const ang=(Math.PI*2/labels.length)*i-Math.PI/2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(ang)*r,cy+Math.sin(ang)*r);ctx.stroke();ctx.fillText(l,cx+Math.cos(ang)*(r+12)-20,cy+Math.sin(ang)*(r+12));});ctx.beginPath();vals.forEach((v,i)=>{const ang=(Math.PI*2/vals.length)*i-Math.PI/2;const rr=r*(v/100);const x=cx+Math.cos(ang)*rr,y=cy+Math.sin(ang)*rr;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.closePath();ctx.fillStyle='rgba(192,132,252,0.4)';ctx.fill();ctx.strokeStyle='#7c3aed';ctx.stroke();}
+
+function exportCSV(){let csv='No,Jawaban\n';jawaban.forEach((j,i)=>{csv+=(i+1)+','+opsi[j]+'\n';});const blob=new Blob([csv],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='hasil_persona.csv';a.click();}
+function exportPDF(){window.print();}
+function toggleAssessor(){if(!assessorMode){const p=prompt('Password assessor');if(p!==assessorPassword){alert('Password salah');return;}assessorMode=true;}document.getElementById('assessor').classList.toggle('hidden');}
+
+/* ========= PROMO SECURITY UNIVERSAL ========= */
+const PASSWORD_PROMO = "promo123";
+const MAX_DEVICE = 5;
+const EXPIRE_DAYS = 3;
+
+document.addEventListener("contextmenu",e=>e.preventDefault());
+document.addEventListener("copy",e=>e.preventDefault());
+document.addEventListener("keydown",e=>{
+ if(e.ctrlKey && ['c','u','s','p','a'].includes(e.key.toLowerCase())) e.preventDefault();
+});
+
+const DEVKEY="promo_devices_v1";
+let list=JSON.parse(localStorage.getItem(DEVKEY)||"[]");
+let id=navigator.userAgent+screen.width+screen.height;
+
+if(!list.includes(id)){
+ if(list.length>=MAX_DEVICE){
+  document.body.innerHTML="<h2 style='text-align:center;margin-top:120px'>⛔ Maksimal 5 perangkat</h2>";
+  throw new Error();
+ }
+ list.push(id);
+ localStorage.setItem(DEVKEY,JSON.stringify(list));
+}
+
+const EXPKEY="promo_exp_v1";
+let exp=localStorage.getItem(EXPKEY);
+
+if(!exp){
+ let d=new Date();
+ d.setDate(d.getDate()+EXPIRE_DAYS);
+ exp=d.getTime();
+ localStorage.setItem(EXPKEY,exp);
+}
+
+if(Date.now()>exp){
+ document.body.innerHTML="<h2 style='text-align:center;margin-top:120px'>⛔ Masa promo 3 hari habis</h2>";
+}
+
+</script>
+</body>
+</html>

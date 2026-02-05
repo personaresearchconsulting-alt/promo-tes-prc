@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Simulasi TKP — Bintara Polri (50 Soal — Versi Baru)</title>
+<!-- Expired Date: 1 Mei 2026 -->
+<style>
+  :root{--bg:#0b1220;--card:linear-gradient(180deg,#0f1724,#071226);--accent:#0ea5e9;--muted:#9fb3c8;--glass:rgba(255,255,255,0.03);--ok:#10b981;--danger:#ef4444}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;background:linear-gradient(180deg,#031025,#071428);color:#e6eef6;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .frame{width:100%;max-width:1100px}
+  header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:16px}
+  .brand{background:var(--card);padding:18px;border-radius:12px;box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+  .brand h1{margin:0;font-size:20px}
+  .meta{color:var(--muted);font-size:13px;margin-top:8px}
+  .controls{display:flex;gap:8px;align-items:center}
+  .btn{background:var(--accent);color:#022;padding:8px 12px;border-radius:10px;border:0;font-weight:700;cursor:pointer}
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--accent)}
+  .timer{background:rgba(255,255,255,0.02);padding:8px 12px;border-radius:10px;font-weight:800;color:var(--accent)}
+  .card{background:var(--card);padding:18px;border-radius:12px;box-shadow:0 12px 40px rgba(2,6,23,0.6)}
+  .layout{display:grid;grid-template-columns:1fr 320px;gap:16px}
+  @media(max-width:980px){.layout{grid-template-columns:1fr}}
+  .qpanel{min-height:420px}
+  .qhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .qtext{font-size:16px;line-height:1.4;margin-bottom:12px}
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media(max-width:600px){.choices{grid-template-columns:1fr}}
+  .choice{background:rgba(255,255,255,0.02);padding:12px;border-radius:10px;cursor:pointer;border:1px solid rgba(255,255,255,0.03);display:flex;gap:12px;align-items:flex-start}
+  .choice:hover{transform:translateY(-4px);transition:transform .12s}
+  .letter{min-width:36px;height:36px;border-radius:8px;background:rgba(255,255,255,0.03);display:flex;align-items:center;justify-content:center;font-weight:800}
+  .choice.selected{outline:3px solid rgba(14,165,233,0.12);background:linear-gradient(90deg,rgba(14,165,233,0.04),rgba(6,182,212,0.02))}
+  .side{position:relative}
+  .navGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+  .navBtn{height:44px;border-radius:8px;border:0;background:rgba(255,255,255,0.02);color:var(--muted);cursor:pointer}
+  .navBtn.answered{background:var(--ok);color:#022}
+  .navBtn.current{outline:3px solid rgba(14,165,233,0.12)}
+  .progress{height:10px;background:rgba(255,255,255,0.02);border-radius:999px;overflow:hidden;margin:8px 0}
+  .progress > i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--accent),#06b6d4)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:8px;border-bottom:1px solid rgba(255,255,255,0.03);text-align:left}
+  footer{margin-top:12px;color:var(--muted);font-size:13px;text-align:center}
+  /* password modal */
+  .overlay{position:fixed;inset:0;background:rgba(2,6,23,0.8);display:flex;align-items:center;justify-content:center;z-index:9999}
+  .modal{background:var(--card);padding:22px;border-radius:12px;width:520px;max-width:92%}
+  .modal h2{margin:0 0 12px 0}
+  .inp{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit;margin-bottom:12px}
+  .mutedSmall{font-size:13px;color:var(--muted)}
+  .expired{color:var(--danger);font-weight:800}
+</style>
+</head>
+<body>
+  <div class="frame">
+    <header>
+      <div class="brand card">
+        <h1>Simulasi TKP — Bintara Polri (50 Soal — Versi Baru)</h1>
+        <div class="meta">Aspek: Integritas · Pengendalian Diri · Prososial · Disiplin · Kepercayaan Diri · Penyesuaian · Kerja Sama · Loyalitas</div>
+        <div class="meta" style="margin-top:6px">Catatan: Pilihan A–E; skor 1–5; skor akhir = total / 2.5</div>
+      </div>
+      <div class="controls">
+        <div class="timer card" id="timer">40:00</div>
+        <button id="startBtn" class="btn">Mulai Tes</button>
+        <button id="submitBtn" class="btn ghost">Kirim</button>
+        <button id="restartBtn" class="btn ghost">Muat Ulang</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <div class="qpanel card" id="quizArea" style="display:none">
+        <div class="qhead">
+          <div><strong id="currentQ">1</strong> / 50</div>
+          <div class="meta">Skor sementara: <strong id="tempScore">0</strong></div>
+        </div>
+
+        <div class="progress" aria-hidden><i id="progressFill"></i></div>
+
+        <div id="questionContainer"></div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+          <div style="display:flex;gap:8px">
+            <button id="prevBtn" class="btn ghost">Sebelumnya</button>
+            <button id="nextBtn" class="btn">Berikutnya</button>
+          </div>
+          <div class="meta">Klik jawaban untuk lanjut otomatis</div>
+        </div>
+
+      </div>
+
+      <aside class="side" style="display:none" id="sideNav">
+        <div class="card" style="padding:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div class="meta">Navigasi Soal</div>
+            <div class="meta">Waktu: <strong id="timeLabel">40 menit</strong></div>
+          </div>
+          <div class="navGrid" id="navGrid" style="margin-top:12px"></div>
+          <div style="margin-top:12px">
+            <button id="showResultBtn" class="btn ghost" style="width:100%">Lihat Hasil</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px;padding:12px">
+          <div class="meta">Petunjuk singkat</div>
+          <ul class="meta" style="padding-left:18px;margin-top:8px">
+            <li>Pilih satu jawaban per soal.</li>
+            <li>Jawaban otomatis lanjut ke soal berikutnya.</li>
+            <li>Skor akhir = jumlah skor dibagi 2.5.</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+
+    <div id="resultArea" style="display:none;margin-top:12px"></div>
+
+    <footer>Created by: yeari.psi@outlook.com — Simulasi latihan</footer>
+  </div>
+
+  <!-- password modal (required: promo123) -->
+  <div id="pwOverlay" class="overlay">
+    <div class="modal card">
+      <h2>Masukkan Password Tes</h2>
+      <p class="mutedSmall">Tes ini dilindungi. Masukkan password untuk melanjutkan.</p>
+      <input id="pwInput" class="inp" type="password" placeholder="Masukkan password">
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button id="pwSubmit" class="btn">Buka</button>
+      </div>
+      
+      <p id="expiredMsg" class="mutedSmall expired" style="display:none;margin-top:8px"></p>
+    </div>
+  </div>
+
+<script>
+// Expired check: 1 May 2026 (local time)
+const expiredDate = new Date('2026-05-01T00:00:00');
+function isExpired(){ const now = new Date(); return now >= expiredDate; }
+const pwOverlay = document.getElementById('pwOverlay');
+const expiredMsg = document.getElementById('expiredMsg');
+if(isExpired()){
+  expiredMsg.style.display = 'block';
+  expiredMsg.textContent = 'Tes telah kedaluwarsa pada 1 Mei 2026. Tidak dapat diakses.';
+  document.getElementById('pwInput').disabled = true;
+  document.getElementById('pwSubmit').disabled = true;
+}
+
+document.getElementById('pwSubmit').addEventListener('click', ()=>{
+  const v = document.getElementById('pwInput').value.trim();
+  if(v === 'promo123' && !isExpired()){ pwOverlay.style.display = 'none'; } else {
+    alert(isExpired() ? 'Tes telah kedaluwarsa.' : 'Password salah. Coba lagi.');
+  }
+});
+
+/* ============================
+   QUESTIONS: 50 soal (semua unik, narasi panjang, posisi skor acak)
+   - Semua opsi berbeda antar soal
+   - Skor 5 tidak selalu pada opsi pertama
+   ============================ */
+const questions = [
+  /*1*/ {id:1,type:'Integritas',q:'Saat menerima laporan sensitif, Anda menemukan bahwa detail penting sengaja dihilangkan oleh pihak internal untuk menjaga citra. Rekan menyarankan agar tidak mengungkapkan demi kestabilan. Apa tindakan profesional Anda?',choices:[
+    {t:'Catat temuan, lindungi bukti, dan inisiasi pemeriksaan internal untuk akuntabilitas.',score:5},
+    {t:'Ikuti saran rekan agar tidak memicu kegaduhan publik.',score:1},
+    {t:'Bicarakan terlebih dahulu dengan pimpinan sebelum langkah lanjutan.',score:4},
+    {t:'Simpan informasi untuk evaluasi nanti tanpa tindakan formal.',score:2},
+    {t:'Mencari klarifikasi ke pihak pelapor agar konteks lengkap.',score:3}
+  ]},
+  /*2*/ {id:2,type:'Pengendalian Diri',q:'Dalam operasi besar, suasana panas dan seorang warga berteriak menghina petugas. Rekan mulai terpancing dan suasana hampir rusuh. Bagaimana Anda mengambil langkah untuk mengendalikan keadaan?',choices:[
+    {t:'Bersikap tenang, arahkan tim menjaga jarak, dan tawarkan dialog tertutup.',score:5},
+    {t:'Membalas verbal untuk menunjukkan otoritas.',score:1},
+    {t:'Meminta dua rekan menenangkan sambil mencatat insiden.',score:4},
+    {t:'Menginstruksikan mundur sementara untuk de-eskalasi.',score:3},
+    {t:'Mengabaikan karena situasi bukan tanggung jawab langsung.',score:2}
+  ]},
+  /*3*/ {id:3,type:'Prososial',q:'Warga lanjut usia datang ke kantor dengan kesulitan administrasi yang mendesak sedangkan jam layanan hampir selesai. Anda memiliki beberapa wewenang untuk mempercepat. Apa tindakan yang paling tepat?',choices:[
+    {t:'Bantu menyelesaikan proses sambil mendokumentasikan untuk tatanan resmi.',score:5},
+    {t:'Berikan arahan tertulis dan minta datang esok hari.',score:2},
+    {t:'Hubungi relawan setempat agar kasus cepat teratasi.',score:4},
+    {t:'Percepat tanpa verifikasi penuh demi tolong segera.',score:1},
+    {t:'Catat prioritas dan berikan janji tindak lanjut.',score:3}
+  ]},
+  /*4*/ {id:4,type:'Disiplin',q:'Seorang anggota sering menggunakan seragam di luar tugas resmi sehingga menimbulkan citra negatif. Sebagai atasan langsung, apa kebijakan yang akan Anda terapkan?',choices:[
+    {t:'Berikan pembinaan, perbaikan tampilan, dan catat sebagai peringatan formal.',score:5},
+    {t:'Biarkan karena bukan pelanggaran berat.',score:1},
+    {t:'Segera kenakan sanksi administratif agar ada efek jera.',score:3},
+    {t:'Arahkan diskusi untuk pembuatan pedoman pemakaian seragam.',score:4},
+    {t:'Sembunyikan kejadian agar tidak viral.',score:2}
+  ]},
+  /*5*/ {id:5,type:'Kepercayaan Diri',q:'Anda diminta mempresentasikan progres program yang kompleks di forum publik meski data masih parsial. Bagaimana Anda menyikapi presentasi tersebut?',choices:[
+    {t:'Sampaikan data terverifikasi, akui keterbatasan, dan jelaskan langkah tindak lanjut.',score:5},
+    {t:'Memberi gambaran optimistik tanpa rincian teknis.',score:2},
+    {t:'Tunda presentasi hingga data lengkap.',score:4},
+    {t:'Serahkan presentasi ke staf karena merasa kurang siap.',score:3},
+    {t:'Menghindar dari forum untuk hindari kesalahan.',score:1}
+  ]},
+  /*6*/ {id:6,type:'Penyesuaian Diri',q:'Unit Anda mengadopsi sistem pelaporan baru yang mengubah alur kerja. Beberapa rekan kesulitan dan kinerja menurun. Anda sebagai koordinator, apa langkah adaptif Anda?',choices:[
+    {t:'Siapkan prosedur cadangan, pelatihan singkat, dan dukungan teknis.',score:5},
+    {t:'Ikuti perintah pusat tanpa diskusi.',score:1},
+    {t:'Minta perpanjangan waktu target sambil beri pelatihan.',score:4},
+    {t:'Biarkan tim belajar sendiri tanpa bantuan.',score:2},
+    {t:'Alihkan tugas kritis ke tim yang sudah terlatih.',score:3}
+  ]},
+  /*7*/ {id:7,type:'Kerja Sama Tim',q:'Dalam operasi lintas fungsi ada tumpang tindih wewenang yang menyebabkan kebingungan di lapangan. Sebagai petugas pelaksana, apa yang Anda lakukan?',choices:[
+    {t:'Inisiasi sinkronisasi singkat dan tetapkan titik kontak untuk tugas spesifik.',score:5},
+    {t:'Tetap pada tugas unit Anda dan berharap koordinasi menyusul.',score:2},
+    {t:'Ambil alih tugas lain agar operasi tidak berhenti.',score:3},
+    {t:'Laporkan ke komando agar ada instruksi baru.',score:4},
+    {t:'Mengabaikan masalah agar fokus pada tugas sendiri.',score:1}
+  ]},
+  /*8*/ {id:8,type:'Loyalitas',q:'Sebuah keputusan internal menguntungkan pihak tertentu; publik bisa menilai konflik kepentingan. Anda diminta pendapat sebelum tanda tangan. Bagaimana Anda bertindak?',choices:[
+    {t:'Usulkan kajian independen dan transparansi sebelum implementasi.',score:5},
+    {t:'Dukung demi menjaga keputusan pimpinan.',score:2},
+    {t:'Sampaikan catatan kehati-hatian demi mitigasi risiko publik.',score:4},
+    {t:'Tanda tangan tanpa catatan karena takut reperkusi.',score:1},
+    {t:'Menolak tanda tangan hingga ada klarifikasi.',score:3}
+  ]},
+  /*9*/ {id:9,type:'Integritas',q:'Seorang saksi menawarkan kompensasi kecil agar prosesnya dipercepat. Rekan menyarankan menerima demi efisiensi. Apa tindakan Anda?',choices:[
+    {t:'Tolak tawaran, catat insiden, dan jelaskan prosedur penolakan hadiah.',score:5},
+    {t:'Terima agar masalah cepat selesai.',score:1},
+    {t:'Kembalikan hadiah sambil beri penjelasan sopan.',score:4},
+    {t:'Percepat proses tanpa bukti penerimaan.',score:3},
+    {t:'Biarkan rekan yang putuskan sendiri.',score:2}
+  ]},
+  /*10*/ {id:10,type:'Pengendalian Diri',q:'Di lokasi tugas, salah seorang keluarga korban emosi dan menuduh petugas. Ia mulai menyerang secara verbal. Bagaimana respons profesional Anda?',choices:[
+    {t:'Tenang, ajak dialog privat, dan jelaskan prosedur penanganan agar tidak memanas.',score:5},
+    {t:'Berbalas untuk menjaga nama baik.',score:1},
+    {t:'Meninggalkan lokasi agar meredakan ketegangan.',score:3},
+    {t:'Meminta rekan memfasilitasi mediasi segera.',score:4},
+    {t:'Mengumbar alasan di depan umum untuk menegaskan posisi.',score:2}
+  ]},
+  /*11*/ {id:11,type:'Prososial',q:'Anda mendapat permintaan program sosial mendesak dari komunitas miskin sementara beban administrasi besar. Apa prioritas Anda?',choices:[
+    {t:'Atur prioritas, bantu program sambil minta redistribusi tugas administratif.',score:5},
+    {t:'Serahkan ke LSM agar program tetap berjalan.',score:4},
+    {t:'Abaikan karena target administratif lebih penting.',score:1},
+    {t:'Berikan panduan singkat agar komunitas bisa memulai sendiri.',score:3},
+    {t:'Minta bantuan rekan lain untuk menutupi tugas.',score:2}
+  ]},
+  /*12*/ {id:12,type:'Disiplin',q:'Beberapa anggota memanipulasi jadwal dinas sehingga pelayanan terganggu. Anda ditugaskan menertibkan. Apa kebijakan Anda?',choices:[
+    {t:'Lakukan audit, pembinaan, dan perbaiki sistem absensi.',score:5},
+    {t:'Berikan sanksi ringan agar memberi efek jera.',score:3},
+    {t:'Tegur lisan agar tidak melebar.',score:4},
+    {t:'Sembunyikan temuan agar tidak merusak citra.',score:1},
+    {t:'Terapkan absensi digital yang valid.',score:2}
+  ]},
+  /*13*/ {id:13,type:'Kepercayaan Diri',q:'Anda dipilih memimpin forum dialog publik tanpa banyak persiapan. Bagaimana Anda tampil agar tetap meyakinkan?',choices:[
+    {t:'Sampaikan fakta terverifikasi, akui keterbatasan, dan janjikan tindak lanjut.',score:5},
+    {t:'Memberi jawaban normatif agar tidak memancing kontroversi.',score:2},
+    {t:'Serahkan pada humas untuk menjawab.',score:3},
+    {t:'Hindari forum karena takut salah.',score:1},
+    {t:'Beri penjelasan terukur sambil kumpulkan data lanjutan.',score:4}
+  ]},
+  /*14*/ {id:14,type:'Penyesuaian Diri',q:'Unit Anda dipindahkan ke wilayah dengan kebiasaan lokal yang berbeda. Rekan frustrasi. Apa strategi Anda agar tim menyesuaikan diri?',choices:[
+    {t:'Pelajari adat, tunjuk perantara lokal, dan sesuaikan gaya kerja.',score:5},
+    {t:'Delegasikan urusan adat ke rekan lokal saja.',score:4},
+    {t:'Tegaskan standar tanpa kompromi.',score:2},
+    {t:'Menunggu instruksi pusat tanpa tindakan.',score:1},
+    {t:'Coba pendekatan bertahap dan evaluasi efeknya.',score:3}
+  ]},
+  /*15*/ {id:15,type:'Kerja Sama Tim',q:'Komunikasi radio tiba-tiba terputus saat operasi; Anda menerima informasi penting. Apa langkah efektif Anda?',choices:[
+    {t:'Gunakan sinyal alternatif, koordinasi langsung ke pimpinan, dan tindak lanjuti informasi.',score:5},
+    {t:'Tunggu komunikasi pulih sebelum bertindak.',score:2},
+    {t:'Bertindak sendiri agar keselamatan terjaga.',score:4},
+    {t:'Catat saja dan sampaikan nanti.',score:3},
+    {t:'Mengabaikan karena takut salah aksi.',score:1}
+  ]},
+  /*16*/ {id:16,type:'Loyalitas',q:'Sebuah kebijakan mengandung unsur kontroversial; pimpinan meminta dukungan suara. Anda ragu. Apa sikap etis Anda?',choices:[
+    {t:'Minta kajian transparan sebelum memberikan dukungan.',score:5},
+    {t:'Mendukung demi menjaga suasana internal.',score:2},
+    {t:'Menolak tanpa diskusi publik.',score:3},
+    {t:'Tanda tangan lalu berharap tidak ada konsekuensi.',score:1},
+    {t:'Sampaikan keberatan formal berikut usulan mitigasi.',score:4}
+  ]},
+  /*17*/ {id:17,type:'Integritas',q:'Seorang rekan meminta Anda memasukkan angka palsu agar target terlihat tercapai. Menolak bisa membuat hubungan kerja tegang. Apa keputusan Anda?',choices:[
+    {t:'Tegas menolak dan laporkan upaya manipulasi tersebut.',score:5},
+    {t:'Mengulur waktu sambil kumpulkan bukti lain.',score:3},
+    {t:'Mengikuti demi hindari konflik.',score:1},
+    {t:'Mencari solusi sah agar target realistis.',score:4},
+    {t:'Tetap diam agar tidak mengganggu situasi.',score:2}
+  ]},
+  /*18*/ {id:18,type:'Pengendalian Diri',q:'Seorang rekan berulang kali menghina pekerjaan Anda di depan tim sampai Anda sangat marah. Bagaimana Anda menanganinya secara profesional?',choices:[
+    {t:'Ajak bicara privat, jelaskan batas, dan selesaikan secara profesional.',score:5},
+    {t:'Balas hinaan di depan tim agar setara.',score:1},
+    {t:'Mencatat dan minta HR intervensi.',score:4},
+    {t:'Meninggalkan tugas karena tidak tahan.',score:2},
+    {t:'Selesaikan dengan dialog terbuka di forum tim.',score:3}
+  ]},
+  /*19*/ {id:19,type:'Prososial',q:'Seorang penyandang disabilitas kesulitan mengakses layanan online dan butuh bantuan segera. Anda punya waktu terbatas. Apa pilihan Anda?',choices:[
+    {t:'Berikan pendampingan hingga layanan terpenuhi meski menambah beban kerja.',score:5},
+    {t:'Arahkan ke LSM penyandang disabilitas untuk bantuan berkelanjutan.',score:4},
+    {t:'Berikan petunjuk singkat kemudian lanjut tugas.',score:3},
+    {t:'Tidak membantu karena jadwal ketat.',score:1},
+    {t:'Tunda bantu sampai ada sela waktu.',score:2}
+  ]},
+  /*20*/ {id:20,type:'Disiplin',q:'SOP baru mengubah alur kerja, beberapa anggota menolak karena merepotkan. Anda ditugaskan sosialisasi; apa pendekatan efektif?',choices:[
+    {t:'Sosialisasi interaktif lengkap demo dan sesi tanya jawab agar pemahaman merata.',score:5},
+    {t:'Sosialisasi singkat agar target segera tercapai.',score:3},
+    {t:'Terapkan tanpa sosialisasi agar tidak molor.',score:1},
+    {t:'Minta pimpinan turun tangan untuk tegaskan.',score:4},
+    {t:'Beri pelatihan bertahap untuk adaptasi.',score:2}
+  ]},
+  /*21*/ {id:21,type:'Kepercayaan Diri',q:'Anda harus memimpin negosiasi dengan tokoh lokal yang berpengaruh dan berisiko tinggi. Bagaimana persiapan Anda agar tidak merugikan unit?',choices:[
+    {t:'Siapkan strategi, opsi kompromi, dan data pendukung untuk legitimasi.',score:5},
+    {t:'Minta pimpinan hadir sebagai pendamping.',score:4},
+    {t:'Hindari pertemuan karena risikonya besar.',score:1},
+    {t:'Bawa tim ahli untuk mendukung aspek teknis.',score:3},
+    {t:'Bergantung pada intuisi saat menghadapi situasi.',score:2}
+  ]},
+  /*22*/ {id:22,type:'Penyesuaian Diri',q:'Perubahan jam kerja memaksa Anda shift malam sementara keluarga keberatan. Sebagai profesional, apa sikap Anda?',choices:[
+    {t:'Terima tugas sambil atur komunikasi keluarga dan jagaan kesehatan.',score:5},
+    {t:'Ajukan permohonan penyesuaian dengan alasan kuat.',score:4},
+    {t:'Menolak demi prioritas keluarga.',score:1},
+    {t:'Ambil cuti sementara.',score:2},
+    {t:'Ikuti tetapi performa menurun karena konflik keluarga.',score:3}
+  ]},
+  /*23*/ {id:23,type:'Kerja Sama Tim',q:'Seorang anggota sering mengklaim kredit untuk kerja kolektif sehingga moral turun. Bagaimana Anda menanganinya?',choices:[
+    {t:'Ajak bicara privat, dorong pengakuan kolektif, dan jadwalkan apresiasi tim.',score:5},
+    {t:'Laporkan agar pimpinan memberi teguran.',score:4},
+    {t:'Balas dengan ambil kredit juga agar setara.',score:1},
+    {t:'Mengabaikan demi fokus tugas.',score:2},
+    {t:'Bicarakan pada rekan lain tanpa solusi.',score:3}
+  ]},
+  /*24*/ {id:24,type:'Loyalitas',q:'Ada unsur nepotisme dalam rencana yang tampak bermanfaat. Integritas menuntut diangkat isu; loyalitas menuntut diam. Apa sikap Anda?',choices:[
+    {t:'Angkat isu secara internal dan usulkan transparansi.',score:5},
+    {t:'Tutup mata agar program tetap jalan.',score:1},
+    {t:'Kumpulkan bukti lalu ajukan peninjauan.',score:4},
+    {t:'Sampaikan ke rekan agar tidak jadi masalah publik.',score:3},
+    {t:'Bantu sunting program agar nepotisme dihapus.',score:2}
+  ]},
+  /*25*/ {id:25,type:'Integritas',q:'Anda menemukan arsip praktik tidak etis di masa lalu. Membuka investigasi memalukan, menutup melanggengkan. Pilih opsi profesional Anda.',choices:[
+    {t:'Usulkan investigasi terbatas dan perbaikan sistemik setelah hasil.',score:5},
+    {t:'Menutup arsip agar tidak ganggu hubungan kerja.',score:1},
+    {t:'Diskusikan dulu dengan pimpinan sebelum langkah publik.',score:4},
+    {t:'Konsultasikan ke unit pengawas untuk jalur aman.',score:3},
+    {t:'Publikasikan agar ada tekanan publik untuk perbaikan.',score:2}
+  ]},
+  /*26*/ {id:26,type:'Pengendalian Diri',q:'Tokoh masyarakat menuduh unit Anda sengaja lambat; ia provokatif dan memojokkan. Bagaimana Anda meredakan situasi?',choices:[
+    {t:'Sambut tenang, tawarkan dialog terbuka dan data pendukung.',score:5},
+    {t:'Menjawab keras agar tidak terlihat lemah.',score:1},
+    {t:'Minta mediasi pihak ketiga untuk netralitas.',score:4},
+    {t:'Mengabaikan tuduhan agar tidak memperpanjang.',score:2},
+    {t:'Mengungkit prestasi lama agar reputasi terjaga.',score:3}
+  ]},
+  /*27*/ {id:27,type:'Prososial',q:'Permintaan bantuan pangan mendesak di dusun terpencil muncul sementara dana terbatas. Bagaimana Anda mengoptimalkan solusi?',choices:[
+    {t:'Koordinasikan dengan mitra untuk distribusi cepat dan adil.',score:5},
+    {t:'Cari donor lokal untuk dukung distribusi.',score:3},
+    {t:'Rekomendasikan parsial agar ada intervensi segera.',score:4},
+    {t:'Tunda rekomendasi sampai anggaran tersedia.',score:2},
+    {t:'Abaikan karena sumber daya tidak mencukupi.',score:1}
+  ]},
+  /*28*/ {id:28,type:'Disiplin',q:'Seorang petugas hadir di acara publik tanpa seragam rapi sehingga menurunkan citra. Apa tindak lanjut yang tepat?',choices:[
+    {t:'Tegur dan lakukan perbaikan sebelum acara berikutnya.',score:5},
+    {t:'Biarkan agar tidak menimbulkan konflik.',score:1},
+    {t:'Berikan peringatan tertulis agar jadi pembelajaran.',score:4},
+    {t:'Sembunyikan supaya tidak viral.',score:2},
+    {t:'Rancang sesi penguatan profesionalisme.',score:3}
+  ]},
+  /*29*/ {id:29,type:'Kepercayaan Diri',q:'Media meminta komentar cepat tentang kasus sensitif yang belum terverifikasi. Bagaimana Anda menanggapi jurnalistik?',choices:[
+    {t:'Sampaikan hanya fakta terverifikasi dan janjikan pembaruan.',score:5},
+    {t:'Berikan pernyataan normatif untuk redakan publik.',score:2},
+    {t:'Tolak wawancara karena belum siap.',score:1},
+    {t:'Alihkan ke humas yang berkompeten.',score:4},
+    {t:'Ungkap sebagian informasi demi transparansi.',score:3}
+  ]},
+  /*30*/ {id:30,type:'Penyesuaian Diri',q:'Sistem baru menuntut kemampuan statistik yang belum Anda kuasai. Pelatihan terbatas; bagaimana Anda mengatasi agar tetap produktif?',choices:[
+    {t:'Pelajari intensif dan minta mentoring untuk percepatan.',score:5},
+    {t:'Delegasikan tugas statistik ke rekan ahli.',score:3},
+    {t:'Tunda tugas sampai pelatihan lengkap.',score:2},
+    {t:'Abaikan fitur statistik dan kerja manual.',score:1},
+    {t:'Gunakan sumber online untuk belajar cepat.',score:4}
+  ]},
+  /*31*/ {id:31,type:'Kerja Sama Tim',q:'Ada perselisihan metode kerja antara dua kelompok yang menghambat hasil. Anda ditunjuk mediator; apa langkah Anda?',choices:[
+    {t:'Fasilitasi diskusi cari titik temu dan jadwalkan uji coba metode terpadu.',score:5},
+    {t:'Hormati keputusan pimpinan dan jalankan arahan.',score:3},
+    {t:'Biarkan bekerja terpisah agar masing-masing nyaman.',score:1},
+    {t:'Tentukan solusi sendiri lalu terapkan.',score:2},
+    {t:'Usulkan kompromi jangka pendek sambil evaluasi.',score:4}
+  ]},
+  /*32*/ {id:32,type:'Loyalitas',q:'Anda menerima tekanan politik agar kasus tertentu tidak dilanjutkan demi stabilitas. Integritas menuntut tindak, stabilitas menuntut penahanan. Apa sikap Anda?',choices:[
+    {t:'Dokumentasikan tekanan dan konsultasikan bagian hukum.',score:5},
+    {t:'Ikut menahan kasus demi stabilitas.',score:1},
+    {t:'Laporkan tekanan ke atasan untuk keputusan struktural.',score:4},
+    {t:'Selesaikan internal tanpa publisitas.',score:3},
+    {t:'Ungkap ke publik agar ada tekanan penyelidikan.',score:2}
+  ]},
+  /*33*/ {id:33,type:'Integritas',q:'Anda curiga ada penawaran fiktif dalam proses pengadaan. Mengumumkan bisa menunda proyek; menutup bisa melanggengkan praktik. Apa langkah etis Anda?',choices:[
+    {t:'Minta audit internal sebelum keputusan agar transparansi terjaga.',score:5},
+    {t:'Majukan keputusan agar proyek tidak tertunda.',score:1},
+    {t:'Kumpulkan bukti kuat lalu laporkan resmi.',score:4},
+    {t:'Diskusikan dengan rekan untuk klarifikasi dulu.',score:3},
+    {t:'Tunda pengumuman hingga aman.',score:2}
+  ]},
+  /*34*/ {id:34,type:'Pengendalian Diri',q:'Seorang rekan kehilangan kontrol saat operasi dan membahayakan keselamatan. Anda harus menghentikannya sambil menjaga martabatnya. Apa tindakan Anda?',choices:[
+    {t:'Instruksikan mundur, beri arahan aman, dan evaluasi tindakan setelahnya.',score:5},
+    {t:'Panggil pimpinan agar ambil alih langsung.',score:4},
+    {t:'Diam karena takut konflik internal.',score:1},
+    {t:'Memberi hukuman langsung sebagai contoh.',score:2},
+    {t:'Bantulah menenangkan rekan lalu lanjutkan tugas.',score:3}
+  ]},
+  /*35*/ {id:35,type:'Prososial',q:'Keluhan berkepanjangan soal akses layanan muncul di wilayah miskin. Anda mendapat kesempatan dialog publik. Bagaimana Anda memanfaatkannya?',choices:[
+    {t:'Dengarkan aspirasi, buat rencana tindak, dan janjikan monitoring.',score:5},
+    {t:'Berikan jawaban terbatas agar kontroversi cepat hilang.',score:2},
+    {t:'Limpahkan ke unit lain agar tidak terlibat.',score:1},
+    {t:'Arahkan warga ke jalur pengaduan formal.',score:3},
+    {t:'Bawa LSM untuk fasilitasi solusi jangka panjang.',score:4}
+  ]},
+  /*36*/ {id:36,type:'Disiplin',q:'Seorang anggota menggunakan fasilitas dinas untuk kepentingan pribadi berulang kali. Anda harus menertibkan. Kebijakan apa yang Anda terapkan?',choices:[
+    {t:'Terapkan pedoman penggunaan, audit, dan pembinaan.',score:5},
+    {t:'Sanksi ringan agar ada efek jera.',score:3},
+    {t:'Biarkan agar tidak repot mengawasi.',score:1},
+    {t:'Tegaskan aturan lewat rapat komando.',score:4},
+    {t:'Berikan panduan tertulis tanpa penegakan.',score:2}
+  ]},
+  /*37*/ {id:37,type:'Kepercayaan Diri',q:'Anda harus menjelaskan kesalahan administrasi tim di hadapan pimpinan. Bagaimana menyajikannya agar tetap konstruktif?',choices:[
+    {t:'Terangkan fakta, terima tanggung jawab, dan ajukan rencana perbaikan.',score:5},
+    {t:'Salahkan pihak lain agar tim terlindungi.',score:1},
+    {t:'Sampaikan separuh kebenaran untuk ringankan beban.',score:2},
+    {t:'Minta kesempatan presentasi terstruktur untuk solusi.',score:4},
+    {t:'Diam dan biarkan pimpinan cari solusi sendiri.',score:3}
+  ]},
+  /*38*/ {id:38,type:'Penyesuaian Diri',q:'Prosedur berubah drastis karena kebijakan pusat dan rekan banyak mengeluh. Anda sebagai penghubung, apa yang Anda lakukan?',choices:[
+    {t:'Jelaskan alasan perubahan, bantu adaptasi, dan kumpulkan masukan.',score:5},
+    {t:'Ikuti perintah tanpa jelaskan agar cepat jalan.',score:2},
+    {t:'Tunda pelaksanaan hingga ada konsensus.',score:1},
+    {t:'Ajukan revisi kecil agar lebih realistis.',score:4},
+    {t:'Biarkan saja agar tidak repot.',score:3}
+  ]},
+  /*39*/ {id:39,type:'Kerja Sama Tim',q:'Anggota baru sering membuat kesalahan karena kekurangan informasi. Bagaimana Anda membantu agar tim tetap efektif?',choices:[
+    {t:'Beri mentoring langsung dan cek berkala agar cepat berkembang.',score:5},
+    {t:'Berikan tugas terbatas sampai ia siap.',score:3},
+    {t:'Biarkan ia belajar sendiri agar mandiri.',score:2},
+    {t:'Laporkan ke pimpinan untuk sanksi.',score:1},
+    {t:'Gabungkan dengan rekan berpengalaman untuk pendampingan.',score:4}
+  ]},
+  /*40*/ {id:40,type:'Loyalitas',q:'Program internal bernilai namun beban anggaran besar. Menutup menghemat anggaran namun merugikan anggota. Anda diminta rekomendasi. Apa rekomendasi Anda?',choices:[
+    {t:'Lakukan evaluasi manfaat-biaya dan usulkan versi berkelanjutan.',score:5},
+    {t:'Dukung penutupan demi efisiensi.',score:2},
+    {t:'Pertahankan demi anggota meski mahal.',score:1},
+    {t:'Buat program pilot untuk ukur efektivitas.',score:4},
+    {t:'Alihkan sumber dana agar program tetap jalan.',score:3}
+  ]},
+  /*41*/ {id:41,type:'Integritas',q:'Dalam sebuah pemeriksaan, ada indikasi data diubah. Untuk melindungi korban dan kebenaran, apa langkah Anda?',choices:[
+    {t:'Ajukan investigasi independen dan proteksi bukti.',score:5},
+    {t:'Perbaiki data tanpa publik agar tidak gaduh.',score:1},
+    {t:'Diskusikan dengan pihak terkait untuk klarifikasi.',score:3},
+    {t:'Laporkan ke atasan untuk langkah resmi.',score:4},
+    {t:'Menunda pengumuman hingga masalah selesai.',score:2}
+  ]},
+  /*42*/ {id:42,type:'Pengendalian Diri',q:'Provokasi verbal berkepanjangan terjadi di lapangan dan rekan mulai kehilangan kontrol. Apa tindakan Anda?',choices:[
+    {t:'Instruksikan tim menahan diri, gunakan pendekatan persuasif, dan dokumentasikan provokasi.',score:5},
+    {t:'Panggil dukungan agar situasi cepat terkendali.',score:3},
+    {t:'Balas provokasi untuk tampil tegas.',score:1},
+    {t:'Mundur agar tidak terjadi eskalasi.',score:2},
+    {t:'Berikan peringatan keras sebagai batas tindakan.',score:4}
+  ]},
+  /*43*/ {id:43,type:'Prososial',q:'Warga meminta pelayanan istimewa untuk acara adat yang mendesak. Tanpa melanggar aturan, apa yang Anda lakukan?',choices:[
+    {t:'Buat prosedur percepatan resmi untuk kondisi darurat seperti adat.',score:5},
+    {t:'Alihkan prioritas tugas agar sekali ini bisa bantu.',score:3},
+    {t:'Tunda permintaan agar sesuai antrean.',score:2},
+    {t:'Berikan bantuan parsial tanpa catatan resmi.',score:1},
+    {t:'Koordinasikan dengan pimpinan setempat untuk solusi.',score:4}
+  ]},
+  /*44*/ {id:44,type:'Disiplin',q:'Video perilaku kasar anggota tersebar di media. Bagaimana langkah korektif yang tepat?',choices:[
+    {t:'Segera beri pembinaan, minta maaf publik, dan latih nilai profesional.',score:5},
+    {t:'Sembunyikan kasus demi citra.',score:1},
+    {t:'Berikan sanksi administratif tegas.',score:3},
+    {t:'Minta cuti sementara sambil proses klarifikasi.',score:4},
+    {t:'Biarkan lalu harap masalah reda sendiri.',score:2}
+  ]},
+  /*45*/ {id:45,type:'Kepercayaan Diri',q:'Dalam situasi darurat, Anda harus memutuskan evakuasi sementara beberapa barang penting belum diamankan. Apa prioritas Anda?',choices:[
+    {t:'Evakuasi keselamatan manusia dulu; barang dapat dikejar belakangan.',score:5},
+    {t:'Tunggu tim tambahan untuk evakuasi lebih aman.',score:2},
+    {t:'Evakuasi parsial berdasar prioritas rentan.',score:4},
+    {t:'Biarkan menunggu instruksi lebih lanjut.',score:1},
+    {t:'Coba amankan barang sekaligus evakuasi cepat.',score:3}
+  ]},
+  /*46*/ {id:46,type:'Penyesuaian Diri',q:'Kerja sama dengan organisasi asing menuntut adaptasi komunikasi. Bagaimana strategi Anda?',choices:[
+    {t:'Pelajari protokol mitra, tentukan bahasa bersama, dan tunjuk koordinator lintas budaya.',score:5},
+    {t:'Pertahankan cara kerja sendiri agar konsisten.',score:1},
+    {t:'Serahkan komunikasi ke hubungan eksternal.',score:3},
+    {t:'Coba adaptasi bertahap sambil evaluasi.',score:4},
+    {t:'Hindari kolaborasi karena rumit.',score:2}
+  ]},
+  /*47*/ {id:47,type:'Kerja Sama Tim',q:'Seorang anggota sering terlambat menyerahkan laporan akibat masalah pribadi. Anda harus menindaklanjuti. Apa sikap Anda?',choices:[
+    {t:'Beri tenggat baru, dukungan, dan pantau progres hingga selesai.',score:5},
+    {t:'Laporkan untuk tindakan disipliner segera.',score:2},
+    {t:'Ganti tugasnya tanpa bicara.',score:1},
+    {t:'Bicarakan secara pribadi untuk cari solusi.',score:3},
+    {t:'Berikan peringatan tertulis agar ia menyadari konsekuensi.',score:4}
+  ]},
+  /*48*/ {id:48,type:'Loyalitas',q:'Inisiatif warga tanpa izin resmi ternyata membantu banyak orang. Anda mati-matian ingin melegalkan. Apa langkah Anda?',choices:[
+    {t:'Bantu legalisasi inisiatif agar tetap berjalan sesuai aturan.',score:5},
+    {t:'Dukung diam-diam agar manfaat tidak hilang.',score:2},
+    {t:'Laporkan agar ada penyesuaian prosedur resmi.',score:4},
+    {t:'Abaikan agar tidak menghambat pekerjaan.',score:1},
+    {t:'Usulkan revisi agar inisiatif sesuai aturan.',score:3}
+  ]},
+  /*49*/ {id:49,type:'Integritas',q:'Laporan menyebut dana kecil diduga disalahgunakan. Bukti belum kuat. Apa langkah Anda agar tidak merusak reputasi namun tetap bertindak benar?',choices:[
+    {t:'Lakukan verifikasi awal, lindungi bukti, dan laporkan internal.',score:5},
+    {t:'Tunggu bukti lebih kuat agar tidak salah tuduh.',score:2},
+    {t:'Berikan kesempatan klarifikasi terbuka pada pihak terkait.',score:4},
+    {t:'Tutup laporan agar citra tidak terganggu.',score:1},
+    {t:'Diskusikan dengan rekan untuk langkah kolektif.',score:3}
+  ]},
+  /*50*/ {id:50,type:'Pengendalian Diri',q:'Setelah jam kerja panjang dan lelah, seorang rekan mengatakan hal menghina keluarga Anda di depan umum. Anda merasa ingin bereaksi. Apa yang Anda lakukan?',choices:[
+    {t:'Menahan diri, jadwalkan diskusi privat untuk selesaikan masalah profesional.',score:5},
+    {t:'Balas hinaan agar ia merasa malu.',score:1},
+    {t:'Mencatat dan minta mediasi tim.',score:4},
+    {t:'Mengabaikan komentar dan tidak menanggapi.',score:3},
+    {t:'Tunjukkan protes keras di depan tim agar efek jera.',score:2}
+  ]}
+];
+
+// shuffle choices per question to randomize position of scores
+function shuffle(array){ for(let i=array.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [array[i],array[j]]=[array[j],array[i]]; } }
+questions.forEach(q=>shuffle(q.choices));
+
+/* ===== app state ===== */
+let currentIndex=0;let answers=Array(questions.length).fill(null);let started=false;let timerSeconds=40*60;let timerInterval=null;
+
+/* ===== DOM refs ===== */
+const startBtn=document.getElementById('startBtn');const submitBtn=document.getElementById('submitBtn');const restartBtn=document.getElementById('restartBtn');const qContainer=document.getElementById('questionContainer');const curQ=document.getElementById('currentQ');const tempScoreEl=document.getElementById('tempScore');const timerEl=document.getElementById('timer');const navGrid=document.getElementById('navGrid');const progressFill=document.getElementById('progressFill');const resultArea=document.getElementById('resultArea');const showResultBtn=document.getElementById('showResultBtn');
+
+function formatTime(s){const m=String(Math.floor(s/60)).padStart(2,'0');const sec=String(s%60).padStart(2,'0');return `${m}:${sec}`;}
+
+function startTimer(){timerEl.textContent=formatTime(timerSeconds);clearInterval(timerInterval);timerInterval=setInterval(()=>{timerSeconds--;timerEl.textContent=formatTime(timerSeconds);if(timerSeconds<=0){clearInterval(timerInterval);finish(true);}},1000);} 
+
+function renderQuestion(){const q=questions[currentIndex];curQ.textContent=q.id;progressFill.style.width=((currentIndex+1)/questions.length*100)+'%';const choicesHtml=q.choices.map((ch,i)=>{const letter=['A','B','C','D','E'][i];const selectedClass=(answers[currentIndex]===i)?'selected':'';const txt=ch.t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');return `<div class="choice ${selectedClass}" data-i="${i}" tabindex="0"><div class="letter">${letter}</div><div class="ctext">${txt}</div></div>`;}).join('');qContainer.innerHTML=`<div class="qtext"><strong>(${q.type})</strong> ${q.q}</div><div class="choices">${choicesHtml}</div>`;Array.from(qContainer.querySelectorAll('.choice')).forEach(el=>{el.onclick=()=>{const i=parseInt(el.getAttribute('data-i'));selectChoice(i);};el.onkeydown=(e)=>{if(e.key==='Enter'||e.key===' '){const i=parseInt(el.getAttribute('data-i'));selectChoice(i);}};});updateNavGrid();updateTempScore();updateSelectionUI();}
+
+function updateSelectionUI(){Array.from(qContainer.querySelectorAll('.choice')).forEach(el=>{const i=parseInt(el.getAttribute('data-i'));if(answers[currentIndex]===i)el.classList.add('selected');else el.classList.remove('selected');});}
+
+function selectChoice(choiceIndex){answers[currentIndex]=choiceIndex;updateNavGrid();updateTempScore();updateSelectionUI();setTimeout(()=>{if(currentIndex<questions.length-1){currentIndex++;renderQuestion();}else{finish(false);}},220);} 
+
+function buildNavGrid(){navGrid.innerHTML='';for(let i=0;i<questions.length;i++){const b=document.createElement('button');b.className='navBtn';b.textContent=questions[i].id;b.addEventListener('click',()=>{currentIndex=i;renderQuestion();});navGrid.appendChild(b);}updateNavGrid();}
+function updateNavGrid(){Array.from(navGrid.children).forEach((b,i)=>{b.classList.remove('current','answered');if(i===currentIndex)b.classList.add('current');if(answers[i]!==null)b.classList.add('answered');});}
+function updateTempScore(){let sum=0;for(let i=0;i<questions.length;i++){const sel=answers[i];if(sel!==null)sum+=questions[i].choices[sel].score;}tempScoreEl.textContent=sum;}
+
+/* ===== controls ===== */
+document.getElementById('nextBtn').onclick=()=>{if(currentIndex<questions.length-1){currentIndex++;renderQuestion();}};
+document.getElementById('prevBtn').onclick=()=>{if(currentIndex>0){currentIndex--;renderQuestion();}};
+
+startBtn.onclick = ()=>{ if(started) return; if(isExpired()){ alert('Tes telah kedaluwarsa pada 1 Mei 2026.'); return;} pwOverlay.style.display='none'; started=true; document.getElementById('quizArea').style.display='block'; document.getElementById('sideNav').style.display='block'; startBtn.style.display='none'; startTimer(); renderQuestion(); buildNavGrid(); updateTempScore(); };
+submitBtn.onclick=()=>{if(!started){alert('Tekan Mulai Tes terlebih dahulu');return;}if(!confirm('Kirim jawaban dan lihat hasil?')) return;finish(false);};
+showResultBtn.onclick=()=>{if(!started){alert('Tes belum dimulai');return;}finish(false);};
+
+/* ===== finish / results ===== */
+function finish(timeUp=false){clearInterval(timerInterval);let total=0;const rows=[];for(let i=0;i<questions.length;i++){const q=questions[i];const selIdx=answers[i];const selText=(selIdx===null)?'(tidak dijawab)':q.choices[selIdx].t;const selScore=(selIdx===null)?0:q.choices[selIdx].score;total+=selScore;rows.push({no:q.id,tipe:q.type,soal:q.q,selLetter:(selIdx===null?'-':['A','B','C','D','E'][selIdx]),selText:selText,score:selScore});}
+const scaled=(total/2.5).toFixed(2);const rowsHtml=rows.map(r=>{const so=r.soal.replace(/</g,'&lt;').replace(/>/g,'&gt;');return `<tr><td style="width:48px">${r.no}</td><td style="width:120px">${r.tipe}</td><td>${so}</td><td>${r.selLetter} ${r.selText}</td><td style="width:64px">${r.score}</td></tr>`;}).join('');resultArea.style.display = 'block';
+  resultArea.innerHTML = `<div class='card'><h2>Hasil Tes</h2><p>Total Skor: <strong>${scaled}</strong></p><table><tr><th>No</th><th>Aspek</th><th>Soal</th><th>Jawaban</th><th>Skor</th></tr>${rowsHtml}</table></div>`;
+}
+
+/* ========= PROMO SECURITY UNIVERSAL ========= */
+const PASSWORD_PROMO = "promo123";
+const MAX_DEVICE = 5;
+const EXPIRE_DAYS = 3;
+
+document.addEventListener("contextmenu",e=>e.preventDefault());
+document.addEventListener("copy",e=>e.preventDefault());
+document.addEventListener("keydown",e=>{
+ if(e.ctrlKey && ['c','u','s','p','a'].includes(e.key.toLowerCase())) e.preventDefault();
+});
+
+const DEVKEY="promo_devices_v1";
+let list=JSON.parse(localStorage.getItem(DEVKEY)||"[]");
+let id=navigator.userAgent+screen.width+screen.height;
+
+if(!list.includes(id)){
+ if(list.length>=MAX_DEVICE){
+  document.body.innerHTML="<h2 style='text-align:center;margin-top:120px'>⛔ Maksimal 5 perangkat</h2>";
+  throw new Error();
+ }
+ list.push(id);
+ localStorage.setItem(DEVKEY,JSON.stringify(list));
+}
+
+const EXPKEY="promo_exp_v1";
+let exp=localStorage.getItem(EXPKEY);
+
+if(!exp){
+ let d=new Date();
+ d.setDate(d.getDate()+EXPIRE_DAYS);
+ exp=d.getTime();
+ localStorage.setItem(EXPKEY,exp);
+}
+
+if(Date.now()>exp){
+ document.body.innerHTML="<h2 style='text-align:center;margin-top:120px'>⛔ Masa promo 3 hari habis</h2>";
+}
+
+</script>

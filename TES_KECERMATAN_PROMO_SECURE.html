@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Tes Huruf Hilang AB</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{--navy:#0b2340;--gold:#d4a017;--accent:#18527b;--danger:#c0392b;--bg:#f6f8fb;--card:#fff}
+body{margin:0;font-family:Inter,system-ui,-apple-system;display:flex;justify-content:center;background:var(--bg);padding:20px;color:#071130}
+.wrap{width:100%;max-width:980px;background:var(--card);border-radius:12px;box-shadow:0 10px 30px rgba(2,6,23,0.06);padding:18px}
+header{display:flex;justify-content:space-between;align-items:center}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-square{width:56px;height:56px;border-radius:8px;background:linear-gradient(135deg,var(--navy),var(--accent));color:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px}
+input{padding:10px;border:1px solid #dbe7f2;border-radius:8px}
+.btn{padding:10px 14px;border-radius:8px;font-weight:700;cursor:pointer;border:none}
+.btn-primary{background:var(--navy);color:var(--gold)}
+.top-row{margin-top:14px;display:none;align-items:center;justify-content:space-between}
+.timer{width:60px;height:60px;border-radius:50%;background:var(--danger);color:#fff;font-size:20px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.acuan{width:100%;max-width:520px;margin:14px auto;border-collapse:collapse}
+.acuan td{padding:10px;border:1px solid #dbe7f2;background:var(--navy);color:#fff;font-weight:800;text-align:center}
+.acuan .label{background:#f1f5f9;color:#000}
+.soal{text-align:center;font-size:40px;font-weight:900;letter-spacing:8px;margin-top:20px}
+.pilihan{display:flex;justify-content:center;gap:10px;margin-top:10px}
+.pilihan button{padding:12px 16px;font-size:18px;border-radius:10px;border:1px solid #dbe7f2;background:#fff;cursor:pointer}
+.controls{display:none;justify-content:flex-end;gap:10px;margin-top:12px}
+table.hasil{width:100%;margin-top:20px;border-collapse:collapse}
+table.hasil th,table.hasil td{border:1px solid #e6eef5;padding:10px;text-align:center}
+.chart-holder{max-width:760px;margin:20px auto}
+.summary{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap}
+.card{background:#f8fafc;padding:12px;border-radius:10px;min-width:160px;text-align:center;font-weight:700}
+footer{position:fixed;right:20px;bottom:10px;color:#555;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div class="brand"><div class="brand-square">AB</div><h1>Tes Huruf Hilang AB</h1></div>
+ <div id="loginBox">
+   <input id="username" placeholder="Nama" />
+   <input id="password" type="password" placeholder="Password" />
+   <button class="btn btn-primary" id="loginBtn">Masuk</button>
+ </div>
+</header>
+<div class="top-row" id="topRow">
+  <div id="kolomInfo">Kolom</div>
+  <div class="timer" id="timer">60</div>
+</div>
+<table class="acuan" id="acuanTable"></table>
+<div class="soal" id="soal">----</div>
+<div class="pilihan" id="pilihan"></div>
+<div class="controls" id="controls">
+  <button class="btn" id="skipBtn">Lewati</button>
+  <button class="btn btn-primary" id="endBtn">Selesai</button>
+</div>
+<div id="hasilArea" style="display:none;">
+<h2>Hasil Tes</h2>
+<div id="levelInfo" style="font-weight:700;margin-bottom:6px"></div>
+<div id="namaHasil" style="font-weight:700;margin-bottom:10px"></div>
+<table class="hasil">
+<thead><tr><th>Kolom</th><th>Terjawab</th><th>Benar</th><th>Salah</th><th>Selisih</th></tr></thead>
+<tbody id="tbodyHasil"></tbody>
+</table>
+<div class="chart-holder"><canvas id="chartPauli"></canvas></div>
+<div class="summary" id="summaryBox"></div>
+</div>
+</div>
+<footer>Created by: Persona Research & Consulting</footer>
+<script>
+(function(){
+ const BANK={
+  biasa:[
+    "QZMPA","LXRDT","VNSHK","EYCJW","OBGFI",
+    "UQWRA","TKZEM","PSYHD","CFLVN","JIGXB"
+  ]
+};
+ const PASSWORD='promo123';
+ const TIME=60;
+ let kolomData=[],current=0,waktu=TIME,timer=null,hasil=[],chart=null;
+ const $=id=>document.getElementById(id);
+ $('loginBtn').onclick=()=>{if(!$('username').value.trim())return alert('Nama wajib diisi');if($('password').value!==PASSWORD)return alert('Password salah');window.namaPeserta=$('username').value.trim();kolomData=BANK.biasa.slice();$('loginBox').style.display='none';$('topRow').style.display='flex';$('controls').style.display='flex';startColumn();};
+ function startColumn(){waktu=TIME;$('timer').textContent=waktu;$('kolomInfo').textContent=`Kolom ${current+1} dari ${kolomData.length}`;hasil.push({kolom:current+1,terjawab:0,benar:0,salah:0});buildAcuan(kolomData[current]);renderQ();timer=setInterval(()=>{waktu--;$('timer').textContent=waktu;if(waktu<=0)next();},1000);} 
+ function buildAcuan(s){let h='<tr>';[...s].forEach(v=>h+=`<td>${v}</td>`);h+='</tr><tr>';[...s].forEach((_,i)=>h+=`<td class="label">${String.fromCharCode(65+i)}</td>`);h+='</tr>';$('acuanTable').innerHTML=h;}
+ function renderQ(){const arr=[...kolomData[current]];const idx=Math.floor(Math.random()*arr.length);const miss=arr[idx];$('soal').textContent=arr.filter((_,i)=>i!==idx).join(' ');$('pilihan').innerHTML='';['A','B','C','D','E'].forEach(o=>{const b=document.createElement('button');b.textContent=o;b.onclick=()=>ans(o,arr,miss);$('pilihan').appendChild(b);});}
+ function ans(o,arr,miss){const row=hasil[current];row.terjawab++;const correct=String.fromCharCode(65+arr.indexOf(miss));if(o===correct)row.benar++;else row.salah++;renderQ();}
+ $('skipBtn').onclick=()=>renderQ();
+ $('endBtn').onclick=()=>finish();
+ function next(){clearInterval(timer);current++;if(current<kolomData.length)startColumn();else finish();}
+ function finish(){
+ clearInterval(timer);
+ $('topRow').style.display='none';
+ $('acuanTable').style.display='none';
+ $('soal').style.display='none';
+ $('pilihan').style.display='none';
+ $('controls').style.display='none';
+ $('namaHasil').textContent='Nama Peserta: '+window.namaPeserta;
+ $('tbodyHasil').innerHTML='';
+ const totals=hasil.map(h=>h.terjawab);
+ let totalSalah=0;
+ hasil.forEach((h,i)=>{
+  totalSalah+=h.salah;
+  const sel=(i===0)?'—':h.terjawab-hasil[i-1].terjawab;
+  $('tbodyHasil').innerHTML+=`<tr><td>Kolom ${h.kolom}</td><td>${h.terjawab}</td><td>${h.benar}</td><td>${h.salah}</td><td>${sel}</td></tr>`;
+ });
+
+ // ⛔ Jika belum semua kolom selesai, JANGAN tampilkan skor & grafik
+ if(hasil.length < kolomData.length){
+  $('summaryBox').innerHTML=`<div class='card' style='background:#fff3cd;color:#7a5a00'>Skor belum tersedia<br><span style='font-size:14px;font-weight:700'>Skor dan grafik hanya akan muncul setelah seluruh kolom selesai dikerjakan.</span></div>`;
+  $('hasilArea').style.display='block';
+  return;
+ }
+
+ const minVal=Math.min(...totals),maxVal=Math.max(...totals);
+ if(chart)chart.destroy();
+ chart=new Chart($('chartPauli'),{type:'line',data:{labels:totals.map((_,i)=>`K${i+1}`),datasets:[{data:totals,borderColor:'#0b2340',borderWidth:2.5,tension:0.35,pointRadius:6,pointBackgroundColor:'#fff',pointBorderColor:'#0b2340'}]},options:{plugins:{legend:{display:false}},scales:{y:{min:Math.floor(minVal/5)*5,max:Math.ceil(maxVal/5)*5,ticks:{stepSize:5}},x:{}}}});
+ const spread=maxVal-minVal;
+ const wrong=totalSalah;
+ const skor=Math.round((Math.min(minVal,25)/25*40)+((10-Math.min(wrong,10))/10*40)+((5-Math.min(spread,5))/5*20));
+ const kategori=skor>=85?'Sangat Baik':skor>=70?'Baik':skor>=55?'Cukup':'Kurang';
+ const nilaiAkhir=(skor*0.4).toFixed(2);
+ $('summaryBox').innerHTML=`<div class='card' style='background:#fdecea;color:#8a1f11'>Total Kesalahan<br><span style='font-size:28px;font-weight:900'>${totalSalah}</span></div><div class='card'>Skor Akhir<br><span style='font-size:28px;font-weight:900;color:#0b2340'>${skor}</span><br><b>${kategori}</b><hr style='margin:8px 0'><div style='font-size:14px'>Nilai Akhir (Skor × 0,4)</div><div style='font-size:22px;font-weight:800;color:#1e88e5'>${nilaiAkhir}</div></div>`;
+ $('hasilArea').style.display='block';
+}
+})();
+
+/* ========= PROMO SECURITY UNIVERSAL ========= */
+const PASSWORD_PROMO = "promo123";
+const MAX_DEVICE = 5;
+const EXPIRE_DAYS = 3;
+
+document.addEventListener("contextmenu",e=>e.preventDefault());
+document.addEventListener("copy",e=>e.preventDefault());
+document.addEventListener("keydown",e=>{
+ if(e.ctrlKey && ['c','u','s','p','a'].includes(e.key.toLowerCase())) e.preventDefault();
+});
+
+const DEVKEY="promo_devices_v1";
+let list=JSON.parse(localStorage.getItem(DEVKEY)||"[]");
+let id=navigator.userAgent+screen.width+screen.height;
+
+if(!list.includes(id)){
+ if(list.length>=MAX_DEVICE){
+  document.body.innerHTML="<h2 style='text-align:center;margin-top:120px'>⛔ Maksimal 5 perangkat</h2>";
+  throw new Error();
+ }
+ list.push(id);
+ localStorage.setItem(DEVKEY,JSON.stringify(list));
+}
+
+const EXPKEY="promo_exp_v1";
+let exp=localStorage.getItem(EXPKEY);
+
+if(!exp){
+ let d=new Date();
+ d.setDate(d.getDate()+EXPIRE_DAYS);
+ exp=d.getTime();
+ localStorage.setItem(EXPKEY,exp);
+}
+
+if(Date.now()>exp){
+ document.body.innerHTML="<h2 style='text-align:center;margin-top:120px'>⛔ Masa promo 3 hari habis</h2>";
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,265 @@
+
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Tes Kecerdasan — 100 Soal (60 menit) - Dark Mode</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#071023;--panel:#0b1726;--muted:#9fb0c8;--accent:#60a5fa;--success:#10b981;--card:#071a2a}
+*{box-sizing:border-box}body{font-family:Inter,system-ui,Arial;background:linear-gradient(180deg,#041226 0%, #071023 100%);margin:0;color:#e6f2ff}
+.container{max-width:1100px;margin:24px auto;padding:20px}
+.header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.h-title{font-size:20px;font-weight:700}
+.meta{color:var(--muted);font-size:13px}
+.card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.03);padding:18px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,0.6)}
+.layout{display:grid;grid-template-columns:1fr 320px;gap:18px;margin-top:18px}
+.question{margin-bottom:12px;font-size:16px}
+.options label{display:block;padding:12px;border:1px solid rgba(255,255,255,0.04);margin:10px 0;border-radius:10px;cursor:pointer;transition:all .12s;background:rgba(255,255,255,0.01)}
+.options input{margin-right:10px}
+.options label:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(0,0,0,0.6)}
+.nav-buttons{display:flex;justify-content:space-between;margin-top:12px;gap:8px}
+.btn{padding:10px 14px;border-radius:10px;border:0;background:linear-gradient(90deg,#2563eb,#3b82f6);color:white;cursor:pointer;font-weight:600}
+.btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--accent)}
+.side{position:sticky;top:18px}
+.qnav{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.qnav button{padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:var(--muted);cursor:pointer}
+.qnav button.answered{background:linear-gradient(90deg,#063f1e,#064a22);border-color:#064a22;color:#bfffe6}
+.qnav button.current{box-shadow:0 8px 28px rgba(37,99,235,0.12);color:#fff;background:linear-gradient(90deg,#0b2b55,#11346d)}
+.progress{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.footer{margin-top:12px;font-size:13px;color:var(--muted)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:30px;background:linear-gradient(90deg,#2563eb,#3b82f6);color:#fff;padding:10px 16px;border-radius:12px;display:none;box-shadow:0 8px 30px rgba(0,0,0,0.6)}
+.result-card{padding:18px;border-radius:12px;background:linear-gradient(180deg,#071827,#071a2a);border:1px solid rgba(255,255,255,0.02)}
+.print-btn{margin-left:10px;padding:8px 12px;border-radius:8px;border:0;background:#10b981;color:white;cursor:pointer}
+@media(max-width:900px){.layout{grid-template-columns:1fr} .side{position:relative} .qnav{grid-template-columns:repeat(10,1fr);overflow:auto}}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div>
+      <div class="h-title">Tes Kecerdasan — 100 Soal (Dark Mode)</div>
+      <div class="meta">Waktu: <strong id="timer">60:00</strong> — Auto-next aktif; bisa kembali untuk koreksi.</div>
+    </div>
+    <div class="meta">Tema: Gelap • Soal: Verbal, Numerik cerita, Deret, Arah, Logika, Pengetahuan</div>
+  </div>
+
+  <div class="layout">
+    <main class="card">
+      <div id="questionArea"></div>
+
+      <div class="nav-buttons">
+        <button class="btn ghost" id="prevBtn">Sebelumnya</button>
+        <div style="display:flex;gap:8px">
+          <button class="btn ghost" id="markBtn">Tandai</button>
+          <button class="btn" id="nextBtn">Berikutnya</button>
+        </div>
+      </div>
+
+      <div class="progress">
+        <div class="meta">Progress: <span id="progress">0/100</span></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn ghost" id="reviewBtn">Ringkasan</button>
+          <button class="btn" id="submitBtn">Kirim & Lihat Hasil</button>
+        </div>
+      </div>
+
+      <div class="footer">Skor akhir = (jumlah benar) ÷ 5. Hasil menampilkan rekap per kategori dan pembahasan lengkap. Tombol cetak tersedia di halaman hasil.</div>
+    </main>
+
+    <aside class="side">
+      <div class="card">
+        <div style="margin-bottom:8px"><strong>Nomor Soal</strong></div>
+        <div class="qnav" id="qnav"></div>
+        <hr style="margin:12px 0;border-color:rgba(255,255,255,0.03)">
+        <div style="margin-bottom:8px"><strong>Petunjuk</strong></div>
+        <div class="meta">Pilih jawaban → otomatis lanjut. Gunakan 'Tandai' untuk menandai soal yang ingin ditinjau ulang.</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="toast">✅ Jawaban tersimpan, lanjut ke soal berikutnya</div>
+
+<script>
+const TOTAL_SECONDS = 60*60;
+const QUESTIONS = [{"q": "Sinonim kata 'integritas' adalah...", "opts": ["Kejujuran", "Kekuasaan", "Kekayaan", "Kesombongan", "Ketepatan"], "ans": "Kejujuran", "cat": "Verbal", "exp": "Integritas berkaitan dengan kejujuran."}, {"q": "Antonim 'abstrak' adalah...", "opts": ["Konkret", "Kabur", "Teoretis", "Ilmiah", "Umum"], "ans": "Konkret", "cat": "Verbal", "exp": "Abstrak lawan konkret."}, {"q": "Sinonim 'kredibel' adalah...", "opts": ["Dapat dipercaya", "Meragukan", "Palsu", "Lemah", "Buruk"], "ans": "Dapat dipercaya", "cat": "Verbal", "exp": "Kredibel = dapat dipercaya."}, {"q": "Antonim 'optimis' adalah...", "opts": ["Pesimis", "Ragu", "Khawatir", "Takut", "Putus asa"], "ans": "Pesimis", "cat": "Verbal", "exp": "Optimis lawan pesimis."}, {"q": "Sinonim 'resilien' adalah...", "opts": ["Tahan banting", "Rapuh", "Labil", "Lemah", "Gugup"], "ans": "Tahan banting", "cat": "Verbal", "exp": "Resilien = tahan banting."}, {"q": "Sinonim 'objektif' adalah...", "opts": ["Adil", "Subjektif", "Memihak", "Bias", "Menyudutkan"], "ans": "Adil", "cat": "Verbal", "exp": "Objektif ≈ adil."}, {"q": "Arti 'analogi' paling tepat adalah...", "opts": ["Persamaan hubungan", "Perbedaan", "Deret angka", "Soal gambar", "Tes memori"], "ans": "Persamaan hubungan", "cat": "Verbal", "exp": "Analogi mencari hubungan pasangan."}, {"q": "Kata yang tidak sekelompok: (merah, kuning, hijau, kayu, biru)", "opts": ["Kayu", "Merah", "Kuning", "Hijau", "Biru"], "ans": "Kayu", "cat": "Verbal", "exp": "Kayu bukan warna."}, {"q": "Sinonim 'valid' adalah...", "opts": ["Sah", "Batal", "Palsu", "Sementara", "Tidak sah"], "ans": "Sah", "cat": "Verbal", "exp": "Valid = sah."}, {"q": "Sinonim 'deduksi' adalah...", "opts": ["Dari umum ke khusus", "Dari khusus ke umum", "Hipotesis", "Teori", "Acak"], "ans": "Dari umum ke khusus", "cat": "Verbal", "exp": "Deduksi = umum→khusus."}, {"q": "Antonim 'eksklusif' adalah...", "opts": ["Inklusif", "Terbatas", "Khusus", "Elit", "Privat"], "ans": "Inklusif", "cat": "Verbal", "exp": "Eksklusif lawan inklusif."}, {"q": "Sinonim 'solidaritas' adalah...", "opts": ["Persatuan", "Perpecahan", "Permusuhan", "Kebencian", "Konflik"], "ans": "Persatuan", "cat": "Verbal", "exp": "Solidaritas = persatuan."}, {"q": "Sinonim 'ambiguitas' adalah...", "opts": ["Ketidakjelasan", "Kejelasan", "Kepastian", "Ketegasan", "Konkret"], "ans": "Ketidakjelasan", "cat": "Verbal", "exp": "Ambiguitas = ketidakjelasan."}, {"q": "Sinonim 'klaim' adalah...", "opts": ["Tuntutan", "Sanggahan", "Pengakuan", "Pertanyaan", "Permintaan"], "ans": "Tuntutan", "cat": "Verbal", "exp": "Klaim = pernyataan/tuntutan."}, {"q": "Padanan: 'Dokter : Rumah sakit = Guru : ?'", "opts": ["Sekolah", "Kantor", "Pabrik", "Pasar", "Bandara"], "ans": "Sekolah", "cat": "Verbal", "exp": "Dokter di rumah sakit; guru di sekolah."}, {"q": "Padanan: 'Kapal : Laut = Pesawat : ?'", "opts": ["Udara", "Jalan", "Rel", "Stasiun", "Terminal"], "ans": "Udara", "cat": "Verbal", "exp": "Pesawat beroperasi di udara."}, {"q": "Kata yang paling berbeda: (sikat, ember, sabun, meja, lap)", "opts": ["Meja", "Sikat", "Ember", "Sabun", "Lap"], "ans": "Meja", "cat": "Verbal", "exp": "Meja bukan alat kebersihan."}, {"q": "Arti 'evaluasi' adalah...", "opts": ["Penilaian", "Pengabaian", "Penghapusan", "Pemberian", "Pengumpulan"], "ans": "Penilaian", "cat": "Verbal", "exp": "Evaluasi = penilaian."}, {"q": "Sinonim 'disiplin' adalah...", "opts": ["Taat aturan", "Acuh tak acuh", "Melanggar", "Kebal", "Bebas"], "ans": "Taat aturan", "cat": "Verbal", "exp": "Disiplin = taat aturan."}, {"q": "Antonim 'efisien' adalah...", "opts": ["Boros", "Hemat", "Teratur", "Sistematis", "Cepat"], "ans": "Boros", "cat": "Verbal", "exp": "Efisien lawan boros."}, {"q": "Sinonim 'adaptif' adalah...", "opts": ["Mudah menyesuaikan", "Kaku", "Statik", "Konstan", "Lamban"], "ans": "Mudah menyesuaikan", "cat": "Verbal", "exp": "Adaptif = mudah menyesuaikan."}, {"q": "Padanan: 'Buku : Perpustakaan = Baju : ?'", "opts": ["Lemari", "Rak", "Meja", "Kantor", "Gudang"], "ans": "Lemari", "cat": "Verbal", "exp": "Baju disimpan di lemari."}, {"q": "Arti 'hipotesis' adalah...", "opts": ["Dugaan sementara", "Kebenaran mutlak", "Fakta", "Teorema", "Kesimpulan akhir"], "ans": "Dugaan sementara", "cat": "Verbal", "exp": "Hipotesis = dugaan sementara."}, {"q": "Sinonim 'inisiatif' adalah...", "opts": ["Mengambil tindakan", "Menunggu", "Pasif", "Mengikuti", "Malas"], "ans": "Mengambil tindakan", "cat": "Verbal", "exp": "Inisiatif = mengambil tindakan."}, {"q": "Kata yang tidak sekelompok: (pisau, garpu, sendok, telepon, piring)", "opts": ["Telepon", "Pisau", "Garpu", "Sendok", "Piring"], "ans": "Telepon", "cat": "Verbal", "exp": "Telepon bukan alat makan."}, {"q": "Sinonim 'komprehensif' adalah...", "opts": ["Menyeluruh", "Sebagian", "Sempit", "Terbatas", "Kecil"], "ans": "Menyeluruh", "cat": "Verbal", "exp": "Komprehensif = menyeluruh."}, {"q": "Arti 'retorika' adalah...", "opts": ["Seni berbicara", "Ilmu ukur", "Matematika", "Kedokteran", "Hukum"], "ans": "Seni berbicara", "cat": "Verbal", "exp": "Retorika = seni bicara."}, {"q": "Sinonim 'koheren' adalah...", "opts": ["Konsisten", "Acak", "Amburadul", "Terpisah", "Bercabang"], "ans": "Konsisten", "cat": "Verbal", "exp": "Koheren = konsisten."}, {"q": "Antonim 'sekular' adalah...", "opts": ["Religius", "Duniawi", "Netral", "Modern", "Liberal"], "ans": "Religius", "cat": "Verbal", "exp": "Sekular lawan religius."}, {"q": "Sinonim 'autoritatif' adalah...", "opts": ["Bersifat otoritatif", "Lemah", "Tidak dipercaya", "Remeh", "Abstrak"], "ans": "Bersifat otoritatif", "cat": "Verbal", "exp": "Autoritatif = berwibawa."}, {"q": "Seorang polisi patroli menempuh 150 km dengan kecepatan 75 km/jam. Berapa jam perjalanan?", "opts": ["1", "2", "1.5", "3", "2.5"], "ans": "2", "cat": "Numerik", "exp": "150/75=2 jam."}, {"q": "Tim 6 orang selesai 18 hari. Jika 12 orang mengerjakan, berapa hari?", "opts": ["9", "6", "12", "18", "15"], "ans": "9", "cat": "Numerik", "exp": "Total kerja 108 orang-hari → 108/12=9."}, {"q": "72 berkas dibagi 8 meja, berapa per meja?", "opts": ["9", "8", "12", "10", "6"], "ans": "9", "cat": "Numerik", "exp": "72/8=9."}, {"q": "240 km ditempuh dalam 3 jam, berapa kecepatan (km/jam)?", "opts": ["80", "60", "70", "90", "75"], "ans": "80", "cat": "Numerik", "exp": "240/3=80."}, {"q": "20% dari x = 40, x berapa?", "opts": ["200", "80", "100", "150", "120"], "ans": "200", "cat": "Numerik", "exp": "0.2x=40 → x=200."}, {"q": "Andi punya 5 kali Budi; Budi 40.000; berapa Andi?", "opts": ["200000", "180000", "150000", "100000", "120000"], "ans": "200000", "cat": "Numerik", "exp": "5×40.000=200.000."}, {"q": "Barang seharga 80.000 diskon 25% → harga akhir?", "opts": ["60000", "65000", "70000", "55000", "62000"], "ans": "60000", "cat": "Numerik", "exp": "80.000×0.75=60.000."}, {"q": "Helikopter butuh 300 L bahan bakar untuk 600 km. Berapa L per 100 km?", "opts": ["50", "40", "60", "30", "45"], "ans": "50", "cat": "Numerik", "exp": "300/600=0.5 L/km → 50 L/100 km."}, {"q": "Bekerja 07:30 selama 8 jam 15 menit → jam selesai?", "opts": ["15:45", "15:30", "16:00", "14:45", "15:15"], "ans": "15:45", "cat": "Numerik", "exp": "07:30+8:15=15:45."}, {"q": "1.200 formulir dibagi 8 pos → tiap pos?", "opts": ["150", "120", "200", "100", "180"], "ans": "150", "cat": "Numerik", "exp": "1200/8=150."}, {"q": "Jika 3x-7=11, x = ?", "opts": ["6", "5", "7", "4", "8"], "ans": "6", "cat": "Numerik", "exp": "3x=18 → x=6."}, {"q": "Berjalan 5 km utara lalu 12 km timur → jarak lurus dari titik awal?", "opts": ["13", "12", "7", "17", "10"], "ans": "13", "cat": "Numerik", "exp": "3-4-5 triple (5,12,13)."}, {"q": "45% dari suatu nilai = 90 → nilai penuh?", "opts": ["200", "180", "150", "220", "160"], "ans": "200", "cat": "Numerik", "exp": "0.45x=90 → x=200."}, {"q": "Rasio A:B = 3:5. Jika total 800 → A berapa?", "opts": ["300", "480", "320", "200", "350"], "ans": "300", "cat": "Numerik", "exp": "A = 3/8 × 800 = 300."}, {"q": "Proyek 10 hari oleh 4 orang. Jika 3 orang, berapa hari (asumsi linear)?", "opts": ["13.33", "12", "14", "10", "15"], "ans": "13.33", "cat": "Numerik", "exp": "Total kerja = 40 orang-hari → 40/3 ≈13.33."}, {"q": "Kecepatan 60 km/jam, jarak 150 km → waktu?", "opts": ["2.5", "2", "3", "2.75", "3.5"], "ans": "2.5", "cat": "Numerik", "exp": "150/60=2.5 jam."}, {"q": "3 soal per 5 menit → dalam 40 menit berapa soal?", "opts": ["24", "20", "30", "18", "22"], "ans": "24", "cat": "Numerik", "exp": "(3/5)*40=24."}, {"q": "Jika 2y+6=18 → y berapa?", "opts": ["6", "5", "7", "4", "3"], "ans": "6", "cat": "Numerik", "exp": "2y=12 → y=6."}, {"q": "480 kotak, 8 per rak → berapa rak?", "opts": ["60", "40", "48", "30", "55"], "ans": "60", "cat": "Numerik", "exp": "480/8=60."}, {"q": "720 menit kerja per minggu; 8 jam/hari ×5 hari → berapa menit?", "opts": ["2400", "1800", "3000", "2600", "2200"], "ans": "2400", "cat": "Numerik", "exp": "8*60*5=2400."}, {"q": "5×(x+3)=40 → x = ?", "opts": ["5", "3", "4", "2", "6"], "ans": "5", "cat": "Numerik", "exp": "x+3=8 → x=5."}, {"q": "120.000 naik 15% → harga akhir?", "opts": ["138000", "140000", "130000", "150000", "135000"], "ans": "138000", "cat": "Numerik", "exp": "120000×1.15=138000."}, {"q": "4 orang 6 hari → 8 orang berapa hari?", "opts": ["3", "4", "2", "6", "5"], "ans": "3", "cat": "Numerik", "exp": "Double pekerja → half time."}, {"q": "90 km dalam 1.5 jam → kecepatan?", "opts": ["60", "50", "55", "65", "70"], "ans": "60", "cat": "Numerik", "exp": "90/1.5=60."}, {"q": "7x=84 → x berapa?", "opts": ["12", "11", "10", "13", "14"], "ans": "12", "cat": "Numerik", "exp": "x=12."}, {"q": "Deret: 2,5,10,17,26, ? — selanjutnya", "opts": ["35", "37", "38", "39", "33"], "ans": "37", "cat": "Deret", "exp": "Selisih 3,5,7,9 → tambah 11 → 37."}, {"q": "Deret: 1,4,9,16,25, ? — selanjutnya", "opts": ["30", "35", "36", "40", "49"], "ans": "36", "cat": "Deret", "exp": "Bilangan kuadrat."}, {"q": "Deret: 3,6,12,24, ? — selanjutnya", "opts": ["36", "40", "48", "44", "30"], "ans": "48", "cat": "Deret", "exp": "×2 pattern."}, {"q": "Deret: 5,11,23,47, ? — selanjutnya", "opts": ["95", "99", "103", "91", "89"], "ans": "95", "cat": "Deret", "exp": "×2+1 pattern."}, {"q": "Deret: 10,7,4,1, ? — selanjutnya", "opts": ["-2", "0", "2", "-1", "1"], "ans": "-2", "cat": "Deret", "exp": "Selisih -3."}, {"q": "Deret: 1,1,2,3,5,8, ? — selanjutnya", "opts": ["13", "12", "11", "10", "9"], "ans": "13", "cat": "Deret", "exp": "Fibonacci."}, {"q": "Deret: 2,4,8,16, ? — selanjutnya", "opts": ["32", "24", "30", "28", "40"], "ans": "32", "cat": "Deret", "exp": "×2."}, {"q": "Deret: 1,3,6,10,15, ? — selanjutnya", "opts": ["21", "20", "18", "19", "22"], "ans": "21", "cat": "Deret", "exp": "Bilangan segitiga."}, {"q": "Andi menghadap utara lalu berbelok kanan dua kali. Arah akhir?", "opts": ["Selatan", "Timur", "Barat", "Utara", "Tenggara"], "ans": "Selatan", "cat": "Arah", "exp": "Utara->kanan=timur->kanan=selatan."}, {"q": "Jika seseorang menghadap barat lalu belok kiri, ia menghadap ...", "opts": ["Selatan", "Utara", "Timur", "Barat", "Barat Laut"], "ans": "Selatan", "cat": "Arah", "exp": "Barat + kiri = selatan."}, {"q": "Menghadap selatan lalu berputar 90° CCW. Arah sekarang?", "opts": ["Timur", "Barat", "Utara", "Selatan", "Tenggara"], "ans": "Timur", "cat": "Arah", "exp": "Selatan -> CCW 90 = Timur."}, {"q": "Antara utara dan timur adalah ...", "opts": ["Timur Laut", "Barat Laut", "Tenggara", "Barat Daya", "Utara Barat"], "ans": "Timur Laut", "cat": "Arah", "exp": "Utara+Timur=Timur Laut."}, {"q": "Jika A di utara B, dari B A berada di ...", "opts": ["Utara", "Selatan", "Timur", "Barat", "Barat Laut"], "ans": "Utara", "cat": "Arah", "exp": "Relasi posisi."}, {"q": "Andi berputar 270° searah jarum jam dari menghadap utara. Arah akhir?", "opts": ["Barat", "Timur", "Selatan", "Utara", "Tenggara"], "ans": "Barat", "cat": "Arah", "exp": "270° CW = Barat."}, {"q": "Berjalan 3 km timur lalu 4 km selatan -> jarak dari titik awal?", "opts": ["5", "6", "7", "4", "3"], "ans": "5", "cat": "Arah", "exp": "3-4-5 triangle."}, {"q": "Awal menghadap timur; belok kiri dua kali -> menghadap ...", "opts": ["Barat", "Utara", "Selatan", "Timur", "Tenggara"], "ans": "Barat", "cat": "Arah", "exp": "Timur->kiri=utara->kiri=barat."}, {"q": "Antara selatan dan barat adalah ...", "opts": ["Barat Daya", "Tenggara", "Barat Laut", "Timur Laut", "Utara Barat"], "ans": "Barat Daya", "cat": "Arah", "exp": "Selatan+Barat."}, {"q": "Berputar 180° dari menghadap timur -> menghadap ...", "opts": ["Barat", "Utara", "Selatan", "Timur", "Tenggara"], "ans": "Barat", "cat": "Arah", "exp": "180° dari timur = barat."}, {"q": "Premis: Semua A adalah B. Semua B adalah C. Kesimpulan: Semua A adalah C. Benar atau salah?", "opts": ["Benar", "Salah", "Mungkin", "Tidak dapat disimpulkan", "Kontradiksi"], "ans": "Benar", "cat": "Silogisme", "exp": "Transitivitas."}, {"q": "Premis: Beberapa P adalah Q. Semua Q adalah R. Kesimpulan: Semua P adalah R.", "opts": ["Benar", "Salah", "Mungkin", "Tidak dapat disimpulkan", "Kontradiksi"], "ans": "Salah", "cat": "Silogisme", "exp": "Hanya beberapa P mungkin R."}, {"q": "Jika 'Jika A maka B' dan 'Tidak B' benar, kesimpulan?", "opts": ["Tidak A", "A", "B", "Tidak dapat disimpulkan", "Kontradiksi"], "ans": "Tidak A", "cat": "Silogisme", "exp": "Modus tollens."}, {"q": "Jika 'Jika A maka B' dan 'B' benar, kesimpulan?", "opts": ["Tidak dapat disimpulkan", "A", "Tidak A", "Salah", "Bukan hubungan"], "ans": "Tidak dapat disimpulkan", "cat": "Silogisme", "exp": "B true tidak imply A."}, {"q": "Jika semua guru pintar dan Tono guru, maka Tono ...", "opts": ["Pintar", "Mungkin pintar", "Tidak pintar", "Tidak dapat disimpulkan", "Bukan guru"], "ans": "Pintar", "cat": "Silogisme", "exp": "Transitivitas."}, {"q": "Jika beberapa M adalah N, dan beberapa N adalah O, maka ...", "opts": ["Beberapa M mungkin O", "Semua M O", "Tidak M O", "Semua O M", "Tidak dapat disimpulkan"], "ans": "Beberapa M mungkin O", "cat": "Silogisme", "exp": "Kemungkinan."}, {"q": "Jika P→Q dan Q→R, maka P→R? Benar atau salah?", "opts": ["Benar", "Salah", "Mungkin", "Tidak dapat disimpulkan", "Kontradiksi"], "ans": "Benar", "cat": "Silogisme", "exp": "Transitivitas."}, {"q": "Jika semua X bukan Y dan Z adalah X, maka Z ...", "opts": ["Bukan Y", "Mungkin Y", "Pasti Y", "Tidak dapat disimpulkan", "Kontradiksi"], "ans": "Bukan Y", "cat": "Silogisme", "exp": "Transitivitas negatif."}, {"q": "Jika 'Semua A adalah B' salah, apakah 'Beberapa A adalah B' bisa benar?", "opts": ["Mungkin benar", "Selalu benar", "Selalu salah", "Tidak bermakna", "Harus salah"], "ans": "Mungkin benar", "cat": "Silogisme", "exp": "Tidak otomatis."}, {"q": "Jika P atau Q benar, dan P salah, maka ...", "opts": ["Q benar", "P benar", "Tidak dapat disimpulkan", "Keduanya salah", "Kontradiksi"], "ans": "Q benar", "cat": "Silogisme", "exp": "Disjungsi inference."}, {"q": "Jika suatu argumen valid, apakah premis harus benar?", "opts": ["Tidak selalu", "Selalu", "Tidak pernah", "Hanya jika valid", "Hanya jika sound"], "ans": "Tidak selalu", "cat": "Silogisme", "exp": "Validitas tidak menjamin kebenaran premis."}, {"q": "Jika semua M adalah P dan semua P adalah Q, maka ...", "opts": ["Semua M adalah Q", "Beberapa M mungkin Q", "Tidak ada M Q", "Semua Q M", "Tidak dapat disimpulkan"], "ans": "Semua M adalah Q", "cat": "Silogisme", "exp": "Transitivitas."}, {"q": "Jika beberapa A bukan B, apakah semua A bukan B?", "opts": ["Tidak", "Ya", "Mungkin", "Tergantung", "Tidak dapat disimpulkan"], "ans": "Tidak", "cat": "Silogisme", "exp": "Beberapa bukan ≠ semua bukan."}, {"q": "Jika 'Jika A maka B' dan 'Jika B maka C', apa deduksi?", "opts": ["Jika A maka C", "Jika C maka A", "Tidak ada deduksi", "A sama dengan C", "B sama dengan A"], "ans": "Jika A maka C", "cat": "Silogisme", "exp": "Transitivitas."}, {"q": "Jika argumen sound, apa artinya?", "opts": ["Valid dan premis benar", "Hanya valid", "Premis salah", "Tidak valid", "Tidak dapat ditentukan"], "ans": "Valid dan premis benar", "cat": "Silogisme", "exp": "Sound = valid + premis benar."}, {"q": "Ibukota Indonesia adalah ...", "opts": ["Jakarta", "Bandung", "Surabaya", "Medan", "Yogyakarta"], "ans": "Jakarta", "cat": "Umum", "exp": "Ibu kota negara RI adalah Jakarta."}, {"q": "Bendera Indonesia berwarna ...", "opts": ["Merah Putih", "Merah Kuning", "Putih Biru", "Merah Hitam", "Hijau Putih"], "ans": "Merah Putih", "cat": "Umum", "exp": "Warna bendera = merah putih."}, {"q": "Pancasila sila pertama adalah ...", "opts": ["Ketuhanan Yang Maha Esa", "Kemanusiaan", "Persatuan Indonesia", "Keadilan Sosial", "Kerakyatan"], "ans": "Ketuhanan Yang Maha Esa", "cat": "Umum", "exp": "Sila pertama Pancasila."}, {"q": "UUD 1945 adalah ...", "opts": ["Konstitusi Indonesia", "Sebuah lagu", "Buku", "Peraturan biasa", "Peraturan daerah"], "ans": "Konstitusi Indonesia", "cat": "Umum", "exp": "UUD 1945 = konstitusi."}, {"q": "Organisasi kepolisian di Indonesia disebut ...", "opts": ["Polri", "TNI", "KPK", "BNN", "BPOM"], "ans": "Polri", "cat": "Umum", "exp": "Kepolisian Negara RI."}, {"q": "Tanggal Proklamasi Indonesia adalah ...", "opts": ["17 Agustus 1945", "1 Juni 1945", "20 Mei 1908", "17 Agustus 1950", "10 November 1945"], "ans": "17 Agustus 1945", "cat": "Umum", "exp": "Tanggal proklamasi."}, {"q": "1 km = ... meter", "opts": ["1000", "100", "10000", "500", "2000"], "ans": "1000", "cat": "Umum", "exp": "1 km = 1000 m."}, {"q": "Hari Bhayangkara diperingati pada ...", "opts": ["1 Juli", "1 Januari", "17 Agustus", "10 November", "22 Desember"], "ans": "1 Juli", "cat": "Umum", "exp": "Hari Bhayangkara."}, {"q": "Lambang negara Indonesia adalah ...", "opts": ["Garuda Pancasila", "Merak", "Elang", "Singa", "Rajawali"], "ans": "Garuda Pancasila", "cat": "Umum", "exp": "Lambang negara."}, {"q": "Tribrata berkaitan dengan ...", "opts": ["Kode etik Polri", "Konstitusi", "Agama", "Ilmu sosial", "Ekonomi"], "ans": "Kode etik Polri", "cat": "Umum", "exp": "Tribrata = pedoman etika Polri."}, {"q": "Salah satu tugas perwira Polri adalah ...", "opts": ["Memimpin satuan", "Memasak", "Menjahit", "Mengajar SD", "Menjual tiket"], "ans": "Memimpin satuan", "cat": "Khusus Polri", "exp": "Perwira memimpin satuan."}, {"q": "Catur Prasetya adalah ...", "opts": ["Sumpah anggota Polri", "Peraturan internasional", "Kode etik BUMN", "UUD 1945", "Hukum pidana"], "ans": "Sumpah anggota Polri", "cat": "Khusus Polri", "exp": "Catur Prasetya = janji anggota Polri."}];
+const shuffledOptionsPerQ = new Array(QUESTIONS.length).fill(null);
+let current = 0;
+const answers = new Array(QUESTIONS.length).fill(null);
+const marked = new Array(QUESTIONS.length).fill(false);
+
+function $(id){ return document.getElementById(id); }
+
+function init(){
+  const qnav = $('qnav');
+  for(let i=0;i<QUESTIONS.length;i++){
+    const b = document.createElement('button');
+    b.textContent = i+1;
+    b.addEventListener('click', ()=> goTo(i));
+    qnav.appendChild(b);
+  }
+  render(0);
+  startTimer(TOTAL_SECONDS);
+}
+
+function shuffleArray(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+
+function render(idx){
+  current = idx;
+  const q = QUESTIONS[idx];
+  if(!shuffledOptionsPerQ[idx]) shuffledOptionsPerQ[idx] = shuffleArray(q.opts);
+  const opts = shuffledOptionsPerQ[idx];
+  const letters = ['A','B','C','D','E'];
+  let html = `<div class="question"><strong>Soal ${idx+1}</strong><div style="margin-top:10px">${q.q}</div></div>`;
+  html += '<div class="options">';
+  for(let i=0;i<opts.length;i++){
+    const checked = answers[idx] === opts[i] ? 'checked' : '';
+    html += `<label><input type="radio" name="q${idx}" value="${encodeURIComponent(opts[i])}" ${checked} onchange="selectAnsAndNext(${idx},'${encodeURIComponent(opts[i])}')"> ${letters[i]}. ${opts[i]}</label>`;
+  }
+  html += '</div>';
+  $('questionArea').innerHTML = html;
+  updateNav(); updateProgress();
+  $('markBtn').textContent = marked[idx] ? 'Tandai (Sudah)' : 'Tandai';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+window.selectAnsAndNext = function(qIndex, optEncoded){
+  const val = decodeURIComponent(optEncoded);
+  answers[qIndex] = val;
+  showToast('✅ Jawaban tersimpan, lanjut ke soal berikutnya');
+  updateNav(); updateProgress();
+  setTimeout(()=>{ if(current < QUESTIONS.length - 1) goTo(current+1); }, 350);
+}
+
+function updateNav(){
+  const nodes = $('qnav').children;
+  for(let i=0;i<nodes.length;i++){
+    nodes[i].classList.toggle('answered', answers[i] !== null);
+    nodes[i].classList.toggle('current', i===current);
+    nodes[i].title = marked[i] ? 'Ditandai' : '';
+  }
+}
+
+function updateProgress(){ const done = answers.filter(a=>a!==null).length; $('progress').textContent = done + '/' + QUESTIONS.length; }
+
+function goTo(i){ if(i<0||i>=QUESTIONS.length) return; render(i); }
+
+document.getElementById('prevBtn').addEventListener('click', ()=>{ if(current>0) goTo(current-1); });
+document.getElementById('nextBtn').addEventListener('click', ()=>{ if(current<QUESTIONS.length-1) goTo(current+1); });
+document.getElementById('markBtn').addEventListener('click', ()=>{ marked[current] = !marked[current]; document.getElementById('markBtn').textContent = marked[current] ? 'Tandai (Sudah)' : 'Tandai'; updateNav(); });
+document.getElementById('reviewBtn').addEventListener('click', ()=>{
+  let s = '';
+  for(let i=0;i<QUESTIONS.length;i++){
+    s += (i+1)+'. '+(answers[i]===null?'[kosong]':answers[i])+(marked[i]?' (T)':'')+'\n';
+  }
+  alert('Ringkasan jawaban:\n\n'+s);
+});
+
+document.getElementById('submitBtn').addEventListener('click', submit);
+
+let timerInt = null;
+function startTimer(sec){
+  let rem = sec;
+  const el = $('timer');
+  function tick(){
+    const m = Math.floor(rem/60).toString().padStart(2,'0');
+    const s = (rem%60).toString().padStart(2,'0');
+    el.textContent = m+':'+s;
+    if(rem<=0){ clearInterval(timerInt); alert('Waktu habis — jawaban akan dikirim.'); submit(); }
+    rem--;
+  }
+  tick(); timerInt = setInterval(tick,1000);
+}
+
+function submit(){
+  clearInterval(timerInt);
+  let total = 0;
+  const perCat = {};
+  for(let i=0;i<QUESTIONS.length;i++){
+    const q = QUESTIONS[i];
+    if(!perCat[q.cat]) perCat[q.cat] = {correct:0,total:0};
+    perCat[q.cat].total++;
+    if(answers[i] !== null && answers[i] === q.ans){ total++; perCat[q.cat].correct++; }
+  }
+  const final = total/5;
+  let catText = '';
+  for(const k in perCat) catText += `${k}: ${perCat[k].correct}/${perCat[k].total} benar\n`;
+
+  const detailWin = window.open('','_blank');
+  detailWin.document.write(`
+    <html><head><title>Hasil Tes</title>
+    <style>body{font-family:Inter,Arial;padding:20px;background:#031022;color:#e6f2ff} .result-card{background:#071827;padding:18px;border-radius:10px;border:1px solid rgba(255,255,255,0.03)} button{padding:8px 10px;border-radius:8px;border:0;background:#10b981;color:#fff;cursor:pointer}</style>
+    </head><body>
+    <div class="result-card">
+      <h2>Hasil Tes Kecerdasan</h2>
+      <p><strong>Total benar:</strong> ${total} / 100</p>
+      <p><strong>Skor akhir (total ÷ 10):</strong> ${final.toFixed(2)}</p>
+      <pre>${catText}</pre>
+      <button onclick="window.print()">Cetak/Save PDF</button>
+    </div>
+    <hr>
+  `);
+  for(let i=0;i<QUESTIONS.length;i++){
+    const q = QUESTIONS[i];
+    detailWin.document.write(`<p><strong>Soal ${i+1}:</strong> ${q.q}<br>Jawaban Anda: ${answers[i]===null?'[kosong]':answers[i]}<br>Jawaban Benar: ${q.ans}<br>Pembahasan: ${q.exp}<br><em>Kategori: ${q.cat}</em></p><hr>`);
+  }
+  detailWin.document.write('</body></html>');
+}
+
+function showToast(msg){
+  const t = $('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(t._hide);
+  t._hide = setTimeout(()=>{ t.style.display = 'none'; }, 900);
+}
+
+init();
+
+/* ========= PROMO SECURITY UNIVERSAL ========= */
+const PASSWORD_PROMO = "promo123";
+const MAX_DEVICE = 5;
+const EXPIRE_DAYS = 3;
+
+document.addEventListener("contextmenu",e=>e.preventDefault());
+document.addEventListener("copy",e=>e.preventDefault());
+document.addEventListener("keydown",e=>{
+ if(e.ctrlKey && ['c','u','s','p','a'].includes(e.key.toLowerCase())) e.preventDefault();
+});
+
+const DEVKEY="promo_devices_v1";
+let list=JSON.parse(localStorage.getItem(DEVKEY)||"[]");
+let id=navigator.userAgent+screen.width+screen.height;
+
+if(!list.includes(id)){
+ if(list.length>=MAX_DEVICE){
+  document.body.innerHTML="<h2 style='text-align:center;margin-top:120px'>⛔ Maksimal 5 perangkat</h2>";
+  throw new Error();
+ }
+ list.push(id);
+ localStorage.setItem(DEVKEY,JSON.stringify(list));
+}
+
+const EXPKEY="promo_exp_v1";
+let exp=localStorage.getItem(EXPKEY);
+
+if(!exp){
+ let d=new Date();
+ d.setDate(d.getDate()+EXPIRE_DAYS);
+ exp=d.getTime();
+ localStorage.setItem(EXPKEY,exp);
+}
+
+if(Date.now()>exp){
+ document.body.innerHTML="<h2 style='text-align:center;margin-top:120px'>⛔ Masa promo 3 hari habis</h2>";
+}
+
+</script>
+</body>
+</html>
